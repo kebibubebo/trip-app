@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import { createTrip } from "@/app/actions";
 import type { Dictionary } from "@/lib/i18n";
@@ -18,21 +18,17 @@ export function TripForm({
 }) {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    setPending(true);
     setError("");
-    try {
-      const result = await createTrip(form);
-      if (result) setError(t[result]);
-    } catch {
-      setError(t.saveFailed);
-    } finally {
-      setPending(false);
-    }
+    startTransition(async () => {
+      // Let Next.js handle the redirect on success.
+      const failure = await createTrip(form);
+      setError(t[failure]);
+    });
   }
   return (
     <form method="post" onSubmit={submit} className="grid gap-5">
