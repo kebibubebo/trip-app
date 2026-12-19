@@ -44,7 +44,7 @@ it("discards client-provided member, trip and completion fields", () => {
     checklistChange.parse({ ...task, kind: "PACKING", created_by: id }),
   ).toEqual({ action: "save", kind: "PACKING", title: "Book ferry" });
 });
-it("uses the filtered packing checks only for packing items", () => {
+it("handles the nullable one-to-one packing check returned by Supabase", () => {
   const item: ChecklistItem = {
     id,
     kind: "PACKING",
@@ -54,11 +54,12 @@ it("uses the filtered packing checks only for packing items", () => {
     assignee_id: null,
     due_date: null,
     created_by: id,
-    packing_checks: [],
+    packing_checks: null,
   };
   expect(isChecked(item)).toBe(false);
-  expect(isChecked({ ...item, packing_checks: [{ member_id: id }] })).toBe(
-    true,
+  expect(isChecked({ ...item, packing_checks: { member_id: id } })).toBe(true);
+  expect(isChecked({ ...item, packing_checks: { member_id: "other" } })).toBe(
+    false,
   );
   expect(isChecked({ ...item, kind: "SHARED_TODO", completed: true })).toBe(
     true,

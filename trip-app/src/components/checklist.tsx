@@ -39,7 +39,8 @@ export async function Checklist({
       .eq("packing_checks.member_id", memberId)
       .order("created_at")
       .order("id")
-      .range(offset, offset + 499);
+      .range(offset, offset + 499)
+      .overrideTypes<ChecklistItem[], { merge: false }>();
     if (error) return <p role="alert">{t.listError}</p>;
     items.push(...data);
     if (data.length < 500) break;

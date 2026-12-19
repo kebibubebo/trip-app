@@ -43,11 +43,12 @@ export type ChecklistItem = {
   assignee_id: string | null;
   due_date: string | null;
   completed: boolean;
-  packing_checks: { member_id: string }[];
+  // packing_check_owner is a one-to-one relation. Unchecked items have no row.
+  packing_checks: { member_id: string } | null;
 };
 
 export function isChecked(item: ChecklistItem) {
   return item.kind === "SHARED_TODO"
     ? item.completed
-    : item.packing_checks.length > 0;
+    : item.packing_checks?.member_id === item.created_by;
 }
