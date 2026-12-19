@@ -2,22 +2,14 @@ import { TranslatableText } from "@/components/translatable-text";
 import { Expenses } from "@/components/expenses";
 import { Checklist } from "@/components/checklist";
 import { Bookings } from "@/components/bookings";
+import { TripUpdates } from "@/components/trip-updates";
 import { Itinerary } from "@/components/itinerary";
 
 import { CalendarDays, Tickets, ListChecks, Wallet } from "lucide-react";
-import {
-  principal,
-  inviteFor,
-  ProfileSetupRequired,
-} from "@/lib/auth/principal";
+import { principal, ProfileSetupRequired } from "@/lib/auth/principal";
 import { language } from "@/lib/i18n";
 import Link from "next/link";
-import {
-  Invite,
-  Onboarding,
-  Travelers,
-  OwnerRecovery,
-} from "@/components/onboarding";
+import { Onboarding, Travelers } from "@/components/onboarding";
 
 const sections = ["itinerary", "bookings", "checklist", "expenses"];
 const symbols = [CalendarDays, Tickets, ListChecks, Wallet];
@@ -34,9 +26,7 @@ export default async function Trip({
   });
   if (!result)
     return <main className="card mx-auto max-w-lg">{t.profileSetup}</main>;
-  const { trip, admin, memberId, privateLink, session, owner, members } =
-    result;
-  const existingOwner = members.find((m) => m.is_owner);
+  const { trip, memberId, invite, session, owner, members } = result;
   const heading = (
     <>
       <h1 className="max-md:mt-0 max-md:text-2xl">
@@ -73,24 +63,14 @@ export default async function Trip({
             {t.connect}
           </Link>
         )}
-        {privateLink && <Invite path={"/t/" + inviteFor(key)} t={t} />}
-        {privateLink && occupied.length > 0 && (
-          <OwnerRecovery
-            access={key}
-            candidates={existingOwner ? [existingOwner] : occupied}
-            t={t}
-          />
-        )}
-        {!(privateLink && existingOwner) && (
-          <Onboarding
-            access={key}
-            tripId={trip.id}
-            available={available}
-            legacy={occupied.some((m) => m.access_state === "legacy")}
-            taken={occupied.map((m) => m.avatar_icon)}
-            t={t}
-          />
-        )}
+        <Onboarding
+          access={key}
+          tripId={trip.id}
+          available={available}
+          legacy={occupied.some((m) => m.access_state === "legacy")}
+          taken={occupied.map((m) => m.avatar_icon)}
+          t={t}
+        />
       </main>
     );
   }
@@ -101,6 +81,7 @@ export default async function Trip({
   );
   return (
     <main className="mx-auto grid max-w-6xl gap-6 pb-28 md:grid-cols-[16rem_minmax(0,1fr)]">
+      {result.updates && <TripUpdates {...result.updates} />}
       <aside className="min-w-0">
         {heading}
         <nav
@@ -119,14 +100,6 @@ export default async function Trip({
             </Link>
           ))}
         </nav>
-        {privateLink && !existingOwner && (
-          <OwnerRecovery
-            access={key}
-            candidates={members.filter((m) => m.id === memberId)}
-            t={t}
-          />
-        )}
-        {owner && !admin && <p>{t.ownerHint}</p>}
         <Link
           className="mt-4 block text-sm font-bold text-teal-800 underline"
           href="/profile"
@@ -134,11 +107,13 @@ export default async function Trip({
           {t.profile}
         </Link>
         <Travelers
+          title={trip.title}
           access={key}
           memberId={memberId}
           members={members}
           t={t}
-          path={admin ? "/t/" + inviteFor(key) : undefined}
+          owner={owner}
+          path={"/t/" + invite}
         />
       </aside>
       {active === 0 ? (

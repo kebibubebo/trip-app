@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { principal } from "@/lib/auth/principal";
 import { database } from "@/lib/supabase/server";
-import { bookingInput } from "@/lib/domain/bookings";
+import { bookingInput, bookingFormData } from "@/lib/domain/bookings";
 
 export async function saveBooking(key: string, form: FormData) {
   const { trip, memberId } = await principal(key);
@@ -27,7 +27,7 @@ export async function saveBooking(key: string, form: FormData) {
       trip.start_date,
       trip.end_date,
       trip.base_currency,
-    ).safeParse(Object.fromEntries(form));
+    ).safeParse(bookingFormData(form));
     if (!input.success) {
       const message = input.error.issues[0].message;
       if (message === "date") return "bookingDateError";
@@ -39,6 +39,7 @@ export async function saveBooking(key: string, form: FormData) {
       : table.insert({ ...input.data, trip_id: trip.id, created_by: memberId });
   }
   const { error } = await query.select("id").single();
+  if (error?.code === "P5003") return "bookingDateError";
   if (error?.code === "P5002") return "bookingExtrasError";
   if (error?.code === "P5001") return "bookingSplitError";
   if (error) return "failed";

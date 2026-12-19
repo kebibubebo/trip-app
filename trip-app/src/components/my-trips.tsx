@@ -1,3 +1,4 @@
+import { shareKey } from "@/lib/auth/principal";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { database } from "@/lib/supabase/server";
@@ -16,7 +17,7 @@ export async function MyTrips({
   const { data: members, error } = await database()
     .from("trip_members")
     .select(
-      "trip_id,name,avatar_icon,avatar_color,is_owner,trips(title,start_date,end_date)",
+      "trip_id,name,avatar_icon,avatar_color,is_owner,trips(title,start_date,end_date,invite_key_hash)",
     )
     .eq("profile_id", profileId)
     .order("created_at", { ascending: false })
@@ -27,7 +28,12 @@ export async function MyTrips({
         avatar_icon: string;
         avatar_color: string;
         is_owner: boolean;
-        trips: { title: string; start_date: string; end_date: string };
+        trips: {
+          invite_key_hash: string;
+          title: string;
+          start_date: string;
+          end_date: string;
+        };
       }[],
       { merge: false }
     >();
@@ -46,7 +52,7 @@ export async function MyTrips({
         {members.map((m) => (
           <Link
             key={m.trip_id}
-            href={"/t/" + m.trip_id}
+            href={"/t/" + shareKey(m.trips.invite_key_hash)}
             className={`flex min-w-0 items-center gap-3 rounded-2xl p-4 transition-colors hover:bg-teal-100 ${home ? "bg-white shadow-sm" : "bg-teal-50"}`}
           >
             <MemberAvatar icon={m.avatar_icon} color={m.avatar_color} />
@@ -55,7 +61,11 @@ export async function MyTrips({
               <p className="text-sm">
                 {m.name} · {m.trips.start_date} – {m.trips.end_date}
               </p>
-              {!home && m.is_owner && <small>{t.ownerHint}</small>}
+              {m.is_owner && (
+                <small className="font-semibold text-teal-800">
+                  {t.ownerLabel}
+                </small>
+              )}
             </div>
             <ChevronRight
               aria-hidden

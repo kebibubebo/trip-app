@@ -10,7 +10,12 @@ import {
 } from "lucide-react";
 import { TranslatableText } from "./translatable-text";
 import { database } from "@/lib/supabase/server";
-import { digits, decimal, type Booking } from "@/lib/domain/bookings";
+import {
+  bookingFields,
+  digits,
+  decimal,
+  type Booking,
+} from "@/lib/domain/bookings";
 import type { Dictionary } from "@/lib/i18n";
 import { BookingForm, CopyReference } from "./booking-form";
 import { MemberAvatar } from "./member-avatar";
@@ -25,7 +30,12 @@ const icons = {
 type Props = {
   access: string;
   t: Dictionary;
-  trip: { id: string; base_currency: string };
+  trip: {
+    id: string;
+    base_currency: string;
+    start_date: string;
+    end_date: string;
+  };
   members: {
     id: string;
     name: string;
@@ -41,7 +51,7 @@ export async function loadBookings(tripId: string, date?: string) {
     let query = db
       .from("bookings")
       .select(
-        "id,kind,title,notes,starts_at,created_by,reference_code,location_url,voucher_url,on_itinerary,amount_minor::text,paid_by",
+        "id,kind,title,notes,starts_at,ends_at,details,created_by,reference_code,location_url,voucher_url,on_itinerary,amount_minor::text,paid_by",
       )
       .eq("trip_id", tripId)
       .order("starts_at")
@@ -94,7 +104,15 @@ export async function Bookings({ access, t, trip, members }: Props) {
   const currency = trip.base_currency;
   const places = digits(currency);
   const money = (s: string) => decimal(s, places) + " " + currency;
-  const common = { access, t, members, currency, places };
+  const common = {
+    access,
+    t,
+    members,
+    currency,
+    places,
+    start: trip.start_date,
+    end: trip.end_date,
+  };
   return (
     <section className="min-w-0 space-y-4">
       <h2>
@@ -115,9 +133,16 @@ export async function Bookings({ access, t, trip, members }: Props) {
             <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-teal-800">
               <Icon size={18} />
               {t.kinds[b.kind]}
-              <time className="ml-auto">
-                {b.starts_at.slice(0, 16).replace("T", " ")}
-              </time>
+              <span className="ml-auto">
+                {t.bookingStart[b.kind]} ·{" "}
+                <time>{b.starts_at.slice(0, 16).replace("T", " ")}</time>
+              </span>
+              {b.ends_at && (
+                <span>
+                  {t.bookingEnd[b.kind]} ·{" "}
+                  <time>{b.ends_at.slice(0, 16).replace("T", " ")}</time>
+                </span>
+              )}
             </div>
             <h3 className="text-xl font-bold">
               <TranslatableText
@@ -128,6 +153,19 @@ export async function Bookings({ access, t, trip, members }: Props) {
                 text={b.title}
               />
             </h3>
+            <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {bookingFields[b.kind].map(
+                (field) =>
+                  b.details[field] && (
+                    <div key={field}>
+                      <dt className="text-slate-500">
+                        {t.bookingFields[field]}
+                      </dt>
+                      <dd className="font-semibold">{b.details[field]}</dd>
+                    </div>
+                  ),
+              )}
+            </dl>
             {b.notes && (
               <p>
                 <TranslatableText

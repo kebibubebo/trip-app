@@ -9,6 +9,27 @@ import type { Dictionary } from "@/lib/i18n";
 import { MemberAvatar } from "./member-avatar";
 import { Input } from "./ui/input";
 
+function DueDate({ initial, t }: { initial: string; t: Dictionary }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div>
+      <label>
+        {t.due}
+        <Input ref={input} type="date" name="due_date" defaultValue={initial} />
+      </label>
+      <button
+        type="button"
+        className="mt-1 py-1 text-sm text-teal-800 underline disabled:no-underline"
+        onClick={() => {
+          if (input.current) input.current.value = "";
+        }}
+      >
+        {t.noDue}
+      </button>
+    </div>
+  );
+}
+
 export function ChecklistRow({
   access,
   t,
@@ -45,7 +66,11 @@ export function ChecklistRow({
       form,
       (event.nativeEvent as SubmitEvent).submitter,
     );
-    if (data.get("action") === "delete" && !confirm(t.deleteItem)) return;
+    if (
+      data.get("action") === "delete" &&
+      !confirm(packing ? t.confirm : t.deleteItem)
+    )
+      return;
     data.set("kind", kind);
     if (item) data.set("id", item.id);
     setPending(true);
@@ -118,11 +143,13 @@ export function ChecklistRow({
               ) : (
                 t.unassigned
               )}
-              {item.due_date && (
+              {item.due_date ? (
                 <time className="ml-auto flex items-center gap-1">
                   <CalendarDays size={15} />
                   {item.due_date}
                 </time>
+              ) : (
+                <span className="ml-auto">{t.noDue}</span>
               )}
             </div>
           )}
@@ -165,14 +192,7 @@ export function ChecklistRow({
                   ))}
                 </select>
               </label>
-              <label>
-                {t.due}
-                <Input
-                  type="date"
-                  name="due_date"
-                  defaultValue={item?.due_date ?? ""}
-                />
-              </label>
+              <DueDate initial={item?.due_date ?? ""} t={t} />
             </>
           )}
           {creator && (

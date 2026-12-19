@@ -28,6 +28,7 @@ const request = (changes: Record<string, unknown> = {}) =>
 const row = {
   select: vi.fn().mockReturnThis(),
   eq: vi.fn().mockReturnThis(),
+  or: vi.fn().mockReturnThis(),
   maybeSingle: vi.fn(),
 };
 const cache = {
@@ -68,6 +69,12 @@ it("requires a bound profile", async () => {
   auth.mockResolvedValueOnce({ trip: { id: "trip" }, memberId: null });
   expect((await request()).status).toBe(403);
   expect(from).not.toHaveBeenCalled();
+});
+it("limits task translations to shared tasks and personal packing items", async () => {
+  row.maybeSingle.mockResolvedValueOnce({ data: null });
+  expect((await request({ source: "task" })).status).toBe(404);
+  expect(row.or).toHaveBeenCalledWith("kind.eq.SHARED_TODO,created_by.eq.me");
+  expect(provider).not.toHaveBeenCalled();
 });
 it("checks trip ownership before cache access", async () => {
   row.maybeSingle.mockResolvedValueOnce({ data: null });

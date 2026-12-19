@@ -1,5 +1,11 @@
 import { it, expect } from "vitest";
-import { bookingInput, decimal, digits, minorUnits } from "./bookings";
+import {
+  bookingInput,
+  bookingFormData,
+  decimal,
+  digits,
+  minorUnits,
+} from "./bookings";
 
 const input = bookingInput("2026-12-01", "2026-12-10", "USD");
 const base = {
@@ -34,9 +40,35 @@ it("keeps local wall time and nullable fields", () => {
   ).toMatchObject({ amount_minor: "105", on_itinerary: true });
   expect(
     input.safeParse({ ...base, starts_at: "2026-11-30T11:00" }).success,
-  ).toBe(true);
+  ).toBe(false);
+});
+it("keeps only details that belong to the selected booking type", () => {
+  const form = new FormData();
+  for (const [k, v] of Object.entries({
+    ...base,
+    kind: "STAY",
+    roomType: " Suite ",
+    flightNumber: "AB",
+    start_date: "2026-12-03",
+    start_time: "16:30",
+    end_date: "2026-12-06",
+    end_time: "10:00",
+  }))
+    form.set(k, v);
+  expect(input.parse(bookingFormData(form))).toMatchObject({
+    starts_at: "2026-12-03T16:30",
+    ends_at: "2026-12-06T10:00",
+    details: { roomType: "Suite" },
+  });
+  form.set("end_time", "");
+  expect(input.safeParse(bookingFormData(form)).success).toBe(false);
 });
 it.each([
+  { starts_at: "2026-12-11T00:00" },
+  { ends_at: "2026-12-11T00:00" },
+  { ends_at: base.starts_at },
+  { starts_at: "2026-12-02T08:00", ends_at: "2026-12-02T07:59" },
+  { details: { flightNumber: "a".repeat(161) } },
   { title: " " },
   { kind: "BAD" },
   { starts_at: "2026-12-01T00:00Z" },

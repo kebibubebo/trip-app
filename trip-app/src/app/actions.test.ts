@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   createTrip,
+  deleteTrip,
   join,
   resetMember,
   reserve,
@@ -36,7 +37,8 @@ vi.mock("@/lib/auth/principal", () => ({
   options: {},
   newSecret: () => "token",
   hash: () => "hash",
-  inviteFor: () => "invite",
+  device: async () => null,
+  shareKey: () => "invite",
 }));
 vi.mock("@/lib/supabase/server", () => ({
   database: () => ({ from, rpc: db.rpc }),
@@ -68,7 +70,7 @@ const profile = form({
 beforeEach(() => {
   vi.clearAllMocks();
   from.mockReturnValue(db);
-  auth.mockResolvedValue({ trip, memberId: null, admin: false });
+  auth.mockResolvedValue({ trip, memberId: null, owner: false });
   db.single.mockResolvedValue({ data: { id } });
   db.rpc.mockResolvedValue({ data: id, error: null });
   ready.mockReturnValue(true);
@@ -78,6 +80,9 @@ it("returns a setup error before writing if Supabase is unavailable", async () =
   expect(
     await createTrip(
       form({
+        name: "Creator",
+        avatar_icon: icons[0],
+        avatar_color: colors[0],
         title: "Beach",
         base_currency: "KRW",
         start_date: "2027-01-01",
@@ -87,10 +92,10 @@ it("returns a setup error before writing if Supabase is unavailable", async () =
   ).toBe("offline");
   expect(from).not.toHaveBeenCalled();
 });
-it("requires both the admin capability and a bound member to reserve", async () => {
+it("requires a bound owner to reserve", async () => {
   for (const context of [
-    { memberId: id, admin: false },
-    { memberId: null, admin: true },
+    { memberId: id, owner: false },
+    { memberId: null, owner: true },
   ]) {
     auth.mockResolvedValueOnce({ trip, ...context });
     await expect(reserve("key", form({ name: "A" }))).rejects.toThrow("404");
@@ -119,19 +124,19 @@ it("does not bind a losing claim or overwrite a bound device", async () => {
   expect(bind).not.toHaveBeenCalled();
 });
 it("does not accept an owner recovery from a shared link", async () => {
-  await expect(join("key", form({ id, mode: "owner" }))).rejects.toThrow("404");
+  expect(await join("key", form({ id, mode: "owner" }))).toBe("profileTaken");
   expect(db.rpc).not.toHaveBeenCalled();
 });
 it("protects self and other trips from owner reset", async () => {
   const context = {
     trip,
-    admin: true,
+    owner: true,
     memberId: id,
     session: { digest: "me" },
   };
   auth.mockResolvedValueOnce(context);
   await expect(resetMember("key", id, true)).rejects.toThrow("404");
-  auth.mockResolvedValueOnce({ ...context, admin: false, memberId: "someone" });
+  auth.mockResolvedValueOnce({ ...context, owner: false, memberId: "someone" });
   await expect(resetMember("key", id, true)).rejects.toThrow("404");
   expect(db.rpc).not.toHaveBeenCalled();
   auth.mockResolvedValueOnce({ ...context, memberId: "someone" });
@@ -178,11 +183,48 @@ it("requires a member to change an animal", async () => {
   expect(from).not.toHaveBeenCalled();
 });
 it("reserves the selected animal", async () => {
-  auth.mockResolvedValueOnce({ trip, memberId: id, admin: true });
+  auth.mockResolvedValueOnce({ trip, memberId: id, owner: true });
   expect(
     await reserve("key", form({ name: "A", avatar_icon: "🐯" })),
   ).toBeNull();
   expect(db.insert).toHaveBeenCalledWith(
     expect.objectContaining({ avatar_icon: "🐯", trip_id: "trip" }),
   );
+});
+
+it("creates the trip and binds its owner in a single RPC", async () => {
+  await createTrip(
+    form({
+      name: "Creator",
+      avatar_icon: icons[0],
+      avatar_color: colors[0],
+      title: "Beach",
+      base_currency: "KRW",
+      start_date: "2027-01-01",
+      end_date: "2027-01-02",
+    }),
+  );
+  expect(db.rpc).toHaveBeenCalledWith(
+    "create_owned_trip",
+    expect.objectContaining({
+      p_name: "Creator",
+      p_device: "hash",
+      p_new: true,
+    }),
+  );
+  expect(bind).toHaveBeenCalledWith("token");
+});
+it("rejects non-owners and wrong titles before deletion", async () => {
+  const context = {
+    trip: { ...trip, title: "Beach" },
+    session: { digest: "me" },
+    memberId: id,
+  };
+  auth.mockResolvedValueOnce({ ...context, owner: false });
+  await expect(
+    deleteTrip("key", form({ confirmation: "Beach" })),
+  ).rejects.toThrow("404");
+  auth.mockResolvedValueOnce({ ...context, owner: true });
+  expect(await deleteTrip("key", form({ confirmation: "Other" }))).toBe(false);
+  expect(db.rpc).not.toHaveBeenCalled();
 });

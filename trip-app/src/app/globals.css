@@ -217,3 +217,13 @@ select {
 .animal-grid input:checked + span {
   background-color: #c0f2e4 !important;
 }
+
+input.trip-date[type="date"],
+input.trip-time[type="text"] {
+  padding-right: 2.75rem;
+}
+@supports selector(:popover-open) {
+  input.trip-date::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}

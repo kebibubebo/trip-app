@@ -15,6 +15,15 @@ export async function changeChecklist(key: string, form: FormData) {
   const db = database();
   const items = db.from("checklist_items");
   const author = { trip_id: trip.id, created_by: memberId };
+  const scope =
+    "id" in change
+      ? {
+          trip_id: trip.id,
+          id: change.id,
+          kind: change.kind,
+          ...(change.kind === "PACKING" ? { created_by: memberId } : {}),
+        }
+      : {};
   let result;
   if (change.action === "template") {
     result = await items.upsert(
@@ -23,7 +32,7 @@ export async function changeChecklist(key: string, form: FormData) {
         kind: "PACKING",
         template_key,
       })),
-      { onConflict: "trip_id,template_key", ignoreDuplicates: true },
+      { onConflict: "trip_id,created_by,template_key", ignoreDuplicates: true },
     );
   } else if (change.action === "check" && change.kind === "PACKING") {
     const checks = db.from("packing_checks");
@@ -41,21 +50,14 @@ export async function changeChecklist(key: string, form: FormData) {
             due_date: change.due_date,
           };
     result = change.id
-      ? await items
-          .update(fields)
-          .match({ trip_id: trip.id, id: change.id, kind: change.kind })
-          .select("id")
-          .single()
+      ? await items.update(fields).match(scope).select("id").single()
       : await items.insert({ ...author, kind: change.kind, ...fields });
   } else {
     const query =
       change.action === "delete"
         ? items.delete()
         : items.update({ completed: change.checked });
-    result = await query
-      .match({ trip_id: trip.id, id: change.id, kind: change.kind })
-      .select("id")
-      .single();
+    result = await query.match(scope).select("id").single();
   }
   if (result.error) return false;
   revalidatePath("/t/" + key);

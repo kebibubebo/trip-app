@@ -9,7 +9,9 @@ const secret = z.string().regex(/^[a-f0-9]{64}$/);
 export const newSecret = () => randomBytes(32).toString("hex");
 export const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
-export const inviteFor = (admin: string) => hash("invite:" + admin);
+// Matches 011's share_key_hash. Legacy keys used SHA-256 over the text.
+export const shareKey = (seed: string) =>
+  createHash("sha256").update(Buffer.from(seed, "hex")).digest("hex");
 export const deviceCookie = "tripnote_device";
 export const options = {
   path: "/",
@@ -53,26 +55,26 @@ export async function principal(key: string) {
   const query = database()
     .from("trips")
     .select(
-      "id,title,start_date,end_date,base_currency,admin_key_hash,trip_members(id,name,avatar_icon,avatar_color,is_owner,access_state,profile_id)",
+      "id,title,start_date,end_date,base_currency,invite_key_hash,live_topic,trip_members(id,packing_topic,name,avatar_icon,avatar_color,is_owner,access_state,profile_id)",
     )
     .order("created_at", { referencedTable: "trip_members" });
   const [session, { data: trip, error }] = await Promise.all([
     device(),
     (dashboard
       ? query.eq("id", key)
-      : query.or(`admin_key_hash.eq.${digest},invite_key_hash.eq.${digest}`)
+      : query.or(
+          `share_key_hash.eq.${shareKey(key)},admin_key_hash.eq.${digest},invite_key_hash.eq.${digest}`,
+        )
     ).maybeSingle(),
   ]);
   if (error?.code === "42703") throw new ProfileSetupRequired();
   if (error) throw new Error("Trip lookup failed");
   if (!trip) notFound();
-  const { admin_key_hash, trip_members, ...details } = trip;
+  const { invite_key_hash, live_topic, trip_members, ...details } = trip;
   const me = session
     ? trip_members.find((m) => m.profile_id === session.profileId)
     : undefined;
   if (dashboard && !me) notFound();
-  const privateLink = !dashboard && admin_key_hash === digest;
-  const owner = me?.is_owner === true;
   return {
     trip: details,
     members: trip_members.map(
@@ -85,9 +87,9 @@ export async function principal(key: string) {
         access_state,
       }),
     ),
-    admin: privateLink && owner,
-    privateLink,
-    owner,
+    updates: me ? { shared: live_topic, personal: me.packing_topic } : null,
+    owner: me?.is_owner === true,
+    invite: me ? shareKey(invite_key_hash) : null,
     memberId: me?.id ?? null,
     session,
   };

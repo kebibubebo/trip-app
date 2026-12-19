@@ -3,8 +3,16 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Copy, Check, Plus } from "lucide-react";
 import { saveBooking } from "@/app/bookings";
-import { kinds, decimal, type Booking } from "@/lib/domain/bookings";
+import {
+  kinds,
+  bookingFields,
+  type BookingKind,
+  decimal,
+  type Booking,
+} from "@/lib/domain/bookings";
 import type { Dictionary } from "@/lib/i18n";
+import { TripDate } from "./trip-date";
+import { TimeField } from "./time-field";
 import { Input } from "./ui/input";
 
 export function CopyReference({
@@ -42,6 +50,8 @@ export function BookingForm({
   members,
   currency,
   places,
+  start,
+  end,
   item,
 }: {
   access: string;
@@ -49,8 +59,11 @@ export function BookingForm({
   members: { id: string; name: string }[];
   currency: string;
   places: number;
+  start: string;
+  end: string;
   item?: Booking;
 }) {
+  const [kind, setKind] = useState<BookingKind>(item?.kind ?? "FLIGHT");
   const details = useRef<HTMLDetailsElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -68,7 +81,10 @@ export function BookingForm({
     try {
       const failure = await saveBooking(access, data);
       if (failure) return setError(t[failure]);
-      if (!item) form.reset();
+      if (!item) {
+        form.reset();
+        setKind("FLIGHT");
+      }
       if (details.current) details.current.open = false;
     } catch {
       setError(t.failed);
@@ -95,7 +111,11 @@ export function BookingForm({
         >
           <label>
             {t.kind}
-            <select name="kind" defaultValue={item?.kind}>
+            <select
+              name="kind"
+              value={kind}
+              onChange={(e) => setKind(e.target.value as BookingKind)}
+            >
               {kinds.map((k) => (
                 <option key={k} value={k}>
                   {t.kinds[k]}
@@ -112,15 +132,50 @@ export function BookingForm({
               defaultValue={item?.title}
             />
           </label>
-          <label>
-            {t.startsAt}
-            <Input
-              type="datetime-local"
-              name="starts_at"
-              required
-              defaultValue={item?.starts_at.slice(0, 16)}
-            />
-          </label>
+          {bookingFields[kind].map((field) => (
+            <label key={field}>
+              {t.bookingFields[field]}
+              <Input
+                name={field}
+                maxLength={160}
+                defaultValue={item?.details[field] ?? ""}
+              />
+            </label>
+          ))}
+          <div className="sm:col-span-2 grid gap-3">
+            {(["start", "end"] as const).map((part) => {
+              const first = part === "start";
+              const value = first ? item?.starts_at : item?.ends_at;
+              const label = first ? t.bookingStart[kind] : t.bookingEnd[kind];
+              return (
+                <fieldset
+                  key={part}
+                  className="grid min-w-0 gap-3 sm:grid-cols-2 rounded-xl bg-slate-50 p-3"
+                >
+                  <legend className="px-1">
+                    {label} {first ? "" : t.optional}
+                  </legend>
+                  <TripDate
+                    name={part + "_date"}
+                    label={t.dateLabel}
+                    min={start}
+                    max={end}
+                    required={first}
+                    initial={value?.slice(0, 10)}
+                  />
+                  <TimeField
+                    name={part + "_time"}
+                    label={t.timeLabel}
+                    required={first}
+                    initial={value?.slice(11, 16)}
+                  />
+                </fieldset>
+              );
+            })}
+            <p className="text-sm">
+              {start} – {end} · {t.localTime}
+            </p>
+          </div>
           <label>
             {t.reference}
             <Input

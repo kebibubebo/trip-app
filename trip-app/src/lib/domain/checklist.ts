@@ -20,6 +20,7 @@ export const checklistChange = z.union([
     assignee_id: z.union([id, z.literal("")]).transform((v) => v || null),
     due_date: z
       .union([z.iso.date(), z.literal("")])
+      .optional()
       .transform((v) => v || null),
   }),
   z.object({ ...save, kind: z.literal("PACKING") }),

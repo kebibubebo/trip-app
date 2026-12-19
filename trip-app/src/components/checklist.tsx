@@ -32,9 +32,10 @@ export async function Checklist({
     const { data, error } = await db
       .from("checklist_items")
       .select(
-        "id,kind,title,template_key,created_by,assignee_id,due_date,completed,packing_checks(member_id)",
+        "id,kind,title,template_key,created_by,assignee_id,due_date,completed,packing_checks!packing_check_owner(member_id)",
       )
       .eq("trip_id", tripId)
+      .or(`kind.eq.SHARED_TODO,created_by.eq.${memberId}`)
       .eq("packing_checks.member_id", memberId)
       .order("created_at")
       .order("id")

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import { createTrip } from "@/app/actions";
 import type { Dictionary } from "@/lib/i18n";
+import { AvatarFields } from "./onboarding";
 import { Input } from "./ui/input";
 
 export function TripForm({
@@ -82,6 +83,16 @@ export function TripForm({
           ))}
         </select>
       </label>
+      <label>
+        {t.name}
+        <Input name="name" required maxLength={40} pattern=".*\S.*" />
+      </label>
+      <details className="min-w-0">
+        <summary className="cursor-pointer font-semibold">
+          {t.icon} · {t.color}
+        </summary>
+        <AvatarFields t={t} />
+      </details>
       {!ready ? (
         <p role="alert">{t.offline}</p>
       ) : (

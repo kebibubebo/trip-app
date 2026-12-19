@@ -1,3 +1,4 @@
+import { TripDate } from "./trip-date";
 import Link from "next/link";
 import Form from "next/form";
 import { BookingLinks, loadBookings } from "./bookings";
@@ -88,14 +89,15 @@ export async function Itinerary({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2>{t.tabs[0]}</h2>
         <Form action="" className="flex min-w-0 items-end gap-2">
-          <input
-            key={date}
-            type="date"
+          <TripDate
             name="date"
+            label={t.tabs[0]}
             min={start}
             max={end}
-            defaultValue={date}
-            aria-label={t.tabs[0]}
+            initial={date}
+            key={date}
+            navigate
+            required
           />
           <button className="primary shrink-0 whitespace-nowrap">{t.go}</button>
         </Form>

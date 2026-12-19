@@ -1,16 +1,22 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
-import { useState, type FormEvent } from "react";
-import { join, resetMember, reserve, changeAvatar } from "@/app/actions";
+import { useActionState, useState, type FormEvent } from "react";
+import {
+  deleteTrip,
+  join,
+  resetMember,
+  reserve,
+  changeAvatar,
+} from "@/app/actions";
 import type { Dictionary } from "@/lib/i18n";
 import { icons, colors, MemberAvatar } from "./member-avatar";
 
-export function Invite({ path, t }: { path: string; t: Dictionary }) {
+function Invite({ path, t }: { path: string; t: Dictionary }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="my-5 grid gap-2 rounded-xl bg-teal-50 p-4">
-      <p>{t.admin}</p>
+      <p>{t.shareHint}</p>
       <button
         className="primary"
         onClick={async () => {
@@ -123,32 +129,53 @@ export function Onboarding({
             <Input required name="code" maxLength={40} autoComplete="off" />
           </label>
         )}
-        <AnimalPicker t={t} choices={choices} current={current} />{" "}
-        <fieldset key={id}>
-          <legend>{t.color}</legend>
-          {colors.map((color, i) => (
-            <label key={color} className="choice">
-              <input
-                type="radio"
-                aria-label={t.color + " " + (i + 1)}
-                name="avatar_color"
-                value={color}
-                defaultChecked={
-                  color ===
-                  (available.find((m) => m.id === id)?.avatar_color ??
-                    colors[0])
-                }
-              />
-              <MemberAvatar icon="" color={color} />
-            </label>
-          ))}
-        </fieldset>
+        <AvatarFields
+          t={t}
+          choices={choices}
+          current={current}
+          colorValue={available.find((m) => m.id === id)?.avatar_color}
+          key={id}
+        />
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={!choices.length}>
           {pending ? t.busy : t.join}
         </button>
       </fieldset>
     </form>
+  );
+}
+
+export function AvatarFields({
+  t,
+  choices = [...icons],
+  current,
+  colorValue,
+}: {
+  t: Dictionary;
+  choices?: string[];
+  current?: string;
+  colorValue?: string;
+}) {
+  return (
+    <>
+      {" "}
+      <AnimalPicker t={t} choices={choices} current={current} />{" "}
+      <fieldset key={colorValue}>
+        <legend>{t.color}</legend>
+        {colors.map((color, i) => (
+          <label key={color} className="choice">
+            <input
+              type="radio"
+              aria-label={t.color + " " + (i + 1)}
+              name="avatar_color"
+              value={color}
+              defaultChecked={color === (colorValue ?? colors[0])}
+            />
+            <MemberAvatar icon="" color={color} />
+          </label>
+        ))}
+      </fieldset>
+    </>
   );
 }
 
@@ -183,14 +210,18 @@ function AnimalPicker({
   );
 }
 export function Travelers({
+  title,
   access,
   path,
+  owner,
   memberId,
   members,
   t,
 }: {
   access: string;
-  path?: string;
+  title: string;
+  path: string;
+  owner: boolean;
   memberId: string;
   t: Dictionary;
   members: {
@@ -198,6 +229,7 @@ export function Travelers({
     name: string;
     avatar_icon: string;
     avatar_color: string;
+    is_owner: boolean;
   }[];
 }) {
   const [open, setOpen] = useState(false);
@@ -234,11 +266,11 @@ export function Travelers({
         aria-controls="travelers"
         onClick={() => setOpen(!open)}
       >
-        {path ? t.group : t.people} · {members.length}
+        {t.group} · {members.length}
         <span aria-hidden>{open ? "−" : "+"}</span>
       </button>
       <div id="travelers" className={open ? "" : "max-md:hidden"}>
-        {path && <Invite path={path} t={t} />}
+        <Invite path={path} t={t} />
         <h2 className="mt-5 hidden md:block">
           {t.people} · {members.length}
         </h2>
@@ -247,11 +279,16 @@ export function Travelers({
             <li className="flex min-w-0 items-center gap-2" key={m.id}>
               <MemberAvatar icon={m.avatar_icon} color={m.avatar_color} />
               {m.name}
+              {m.is_owner && (
+                <small className="font-bold text-teal-800">
+                  {t.ownerLabel}
+                </small>
+              )}
               {m.id === memberId && " ✓"}
             </li>
           ))}
         </ul>
-        {path && members.length > 1 && (
+        {owner && members.length > 1 && (
           <ResetAccess
             t={t}
             access={access}
@@ -276,8 +313,8 @@ export function Travelers({
           </details>
         )}
         {error && <p role="alert">{error}</p>}
-        {path && !free.length && <p>{t.iconsFull}</p>}
-        {path && free.length > 0 && (
+        {owner && !free.length && <p>{t.iconsFull}</p>}
+        {owner && free.length > 0 && (
           <form method="post" onSubmit={submit} className="grid gap-2">
             <Input
               required
@@ -308,60 +345,68 @@ export function Travelers({
             </button>
           </form>
         )}
+        {owner && <DeleteTrip access={access} title={title} t={t} />}
       </div>
     </div>
   );
 }
-type Person = { id: string; name: string; avatar_icon: string };
-export function OwnerRecovery({
+
+function DeleteTrip({
   access,
-  candidates,
+  title,
   t,
 }: {
   access: string;
-  candidates: Person[];
+  title: string;
   t: Dictionary;
 }) {
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [value, setValue] = useState("");
+  const [failed, action, pending] = useActionState(
+    async (_: boolean, form: FormData) => {
+      await deleteTrip(access, form);
+      return true;
+    },
+    false,
+  );
   return (
-    <details className="my-3 rounded-xl bg-amber-50 p-3">
-      <summary className="font-bold">{t.ownerRecovery}</summary>
-      <p className="my-3">{t.ownerWarning}</p>
+    <details
+      className="mt-6 border-t border-red-200 pt-4"
+      onToggle={(event) => {
+        if (!event.currentTarget.open) setValue("");
+      }}
+    >
+      <summary className="cursor-pointer text-sm font-bold text-red-800">
+        {t.deleteTrip}
+      </summary>
       <form
-        method="post"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!confirm(t.ownerWarning)) return;
-          const form = new FormData(e.currentTarget);
-          form.set("mode", "owner");
-          setBusy(true);
-          try {
-            if (await join(access, form)) setFailed(true);
-            else location.reload();
-          } catch {
-            setFailed(true);
-          } finally {
-            setBusy(false);
-          }
-        }}
+        action={action}
+        className="mt-3 grid gap-3 rounded-xl bg-red-50 p-4"
       >
-        <select required name="id" aria-label={t.who}>
-          {candidates.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.avatar_icon} {m.name}
-            </option>
-          ))}
-        </select>
-        <button disabled={busy} className="primary mt-3">
-          {t.ownerRecovery}
+        <p className="text-sm text-red-950">{t.deleteTripWarning}</p>
+        <label>
+          {t.confirmTripTitle}
+          <strong className="mt-1 block whitespace-pre-wrap">{title}</strong>
+          <Input
+            name="confirmation"
+            autoComplete="off"
+            required
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            disabled={pending}
+          />
+        </label>
+        {failed && <p role="alert">{t.deleteTripFailed}</p>}
+        <button
+          className="rounded-xl bg-red-700 px-3 py-3 font-bold text-white disabled:opacity-40"
+          disabled={pending || value !== title}
+        >
+          {pending ? t.busy : t.deleteTripForever}
         </button>
-        {failed && <p role="alert">{t.accessError}</p>}
       </form>
     </details>
   );
 }
-
+type Person = { id: string; name: string; avatar_icon: string };
 function ResetAccess({
   access,
   members,

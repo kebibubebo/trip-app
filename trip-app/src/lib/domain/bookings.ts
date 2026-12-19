@@ -2,6 +2,33 @@ import { z } from "zod";
 
 export const kinds = ["FLIGHT", "STAY", "CAR", "ACTIVITY", "OTHER"] as const;
 
+export const bookingFields = {
+  FLIGHT: ["flightNumber", "departureAirport", "arrivalAirport", "terminal"],
+  STAY: ["address", "roomType"],
+  CAR: ["vehicle", "pickup", "dropoff"],
+  ACTIVITY: ["meetingPoint", "provider"],
+  OTHER: ["venue"],
+} as const;
+export type BookingKind = (typeof kinds)[number];
+
+const localMinute = z.iso.datetime({ local: true, precision: -1 }).length(16);
+export function bookingFormData(form: FormData) {
+  const values = Object.fromEntries(form);
+  const kind = z.enum(kinds).safeParse(values.kind);
+  const { start_date, start_time, end_date, end_time } = values;
+  return {
+    ...values,
+    starts_at: `${start_date}T${start_time}`,
+    ends_at: end_date || end_time ? `${end_date}T${end_time}` : null,
+    details: Object.fromEntries(
+      (kind.success ? bookingFields[kind.data] : []).map((field) => [
+        field,
+        values[field] ?? "",
+      ]),
+    ),
+  };
+}
+
 export function digits(currency: string) {
   return new Intl.NumberFormat("en", {
     style: "currency",
@@ -49,7 +76,9 @@ export function bookingInput(start: string, end: string, currency: string) {
         .optional()
         .transform((s) => s || null),
       title: z.string().trim().min(1).max(120),
-      starts_at: z.iso.datetime({ local: true, precision: -1 }).length(16),
+      starts_at: localMinute,
+      ends_at: localMinute.nullish().transform((v) => v ?? null),
+      details: z.record(z.string(), z.string().trim().max(160)).default({}),
       reference_code: z
         .string()
         .trim()
@@ -63,8 +92,10 @@ export function bookingInput(start: string, end: string, currency: string) {
     })
     .refine(
       (v) =>
-        !v.on_itinerary ||
-        (v.starts_at.slice(0, 10) >= start && v.starts_at.slice(0, 10) <= end),
+        v.starts_at.slice(0, 10) >= start &&
+        v.starts_at.slice(0, 10) <= end &&
+        (!v.ends_at ||
+          (v.ends_at > v.starts_at && v.ends_at.slice(0, 10) <= end)),
       { message: "date" },
     )
     .refine(
@@ -74,8 +105,13 @@ export function bookingInput(start: string, end: string, currency: string) {
           : !!v.paid_by && minorUnits(v.amount, places) !== null,
       { message: "payment" },
     )
-    .transform(({ amount, paid_by, ...fields }) => ({
+    .transform(({ amount, paid_by, details, ...fields }) => ({
       ...fields,
+      details: Object.fromEntries(
+        bookingFields[fields.kind]
+          .filter((k) => details[k])
+          .map((k) => [k, details[k]]),
+      ),
       paid_by: paid_by || null,
       amount_minor: amount ? minorUnits(amount, places) : null,
     }));

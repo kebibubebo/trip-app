@@ -11,6 +11,9 @@ const task = {
 };
 
 it("normalizes optional assignment and deadline", () => {
+  expect(checklistChange.parse({ ...task, due_date: undefined })).toMatchObject(
+    { due_date: null },
+  );
   expect(checklistChange.parse(task)).toEqual({ ...task, title: "Book ferry" });
   expect(
     checklistChange.parse({ ...task, assignee_id: "", due_date: "" }),

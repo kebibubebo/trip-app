@@ -6,6 +6,8 @@ import { ChevronUp, ChevronDown, Plus } from "lucide-react";
 import { changeItinerary } from "@/app/itinerary";
 import type { Dictionary } from "@/lib/i18n";
 import { MemberAvatar } from "./member-avatar";
+import { TripDate } from "./trip-date";
+import { TimeField } from "./time-field";
 import { Input } from "./ui/input";
 
 export type Plan = {
@@ -82,14 +84,11 @@ export function PlanForm({
         aria-label={t.planTitle}
         defaultValue={item?.title}
       />
-      <label>
-        {t.time}
-        <Input
-          name="time"
-          type="time"
-          defaultValue={item?.start_time?.slice(0, 5)}
-        />
-      </label>
+      <TimeField
+        name="time"
+        label={t.time}
+        initial={item?.start_time?.slice(0, 5)}
+      />
       <label className="sm:col-span-2">
         {t.description}
         <textarea
@@ -201,18 +200,15 @@ export function PlanForm({
               onSubmit={submit}
               className="mt-4 grid gap-2 border-t border-slate-200 pt-3"
             >
-              <label>
-                {t.move}
-                <input
-                  name="target"
-                  type="date"
-                  required
-                  min={start}
-                  max={end}
-                  defaultValue={date}
-                  key={date}
-                />
-              </label>
+              <TripDate
+                name="target"
+                label={t.move}
+                min={start}
+                max={end}
+                initial={date}
+                required
+                key={date}
+              />
               <button
                 className="rounded-xl border p-2"
                 name="action"

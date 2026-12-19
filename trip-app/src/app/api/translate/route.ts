@@ -56,12 +56,14 @@ export async function POST(request: Request) {
   if (!memberId) return fail(403);
   const [table, column] = fields[source];
   const db = database();
-  const { data, error } = await db
+  const query = db
     .from(table)
     .select("value:" + column)
     .eq("id", id)
-    .eq(table === "trips" ? "id" : "trip_id", trip.id)
-    .maybeSingle<{ value: string | null }>();
+    .eq(table === "trips" ? "id" : "trip_id", trip.id);
+  if (source === "task")
+    query.or(`kind.eq.SHARED_TODO,created_by.eq.${memberId}`);
+  const { data, error } = await query.maybeSingle<{ value: string | null }>();
   if (error) return fail(503);
   const text = z.string().trim().min(1).max(1000).safeParse(data?.value);
   if (!text.success) return fail(404);
