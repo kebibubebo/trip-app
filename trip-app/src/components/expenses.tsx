@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { TranslatableText } from "./translatable-text";
 import { Transfers } from "./transfers";
 import { database } from "@/lib/supabase/server";
@@ -137,12 +138,12 @@ export async function Expenses({
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 {t.payer} {person(item.paid_by)}
                 {item.booking_id && (
-                  <a
+                  <Link
                     className="ml-auto font-bold text-teal-700"
                     href={"?tab=bookings#b-" + item.booking_id}
                   >
                     {t.tabs[1]} ↗
-                  </a>
+                  </Link>
                 )}
               </div>
               <details>

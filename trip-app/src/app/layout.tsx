@@ -23,7 +23,7 @@ export default async function Layout({
             <Plane className="text-teal-700" />
             Tripnote
           </Link>
-          <a
+          <Link
             href="/profile"
             aria-label={t.profile}
             title={t.profile}
@@ -31,7 +31,7 @@ export default async function Layout({
           >
             <UserRound size={21} />
             <span className="hidden sm:inline">{t.profile}</span>
-          </a>
+          </Link>
           <form
             action={changeLanguage}
             className="flex rounded-full bg-white p-1 text-sm"

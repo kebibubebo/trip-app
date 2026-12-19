@@ -1,4 +1,6 @@
-import { Bookings } from "./bookings";
+import Link from "next/link";
+import Form from "next/form";
+import { BookingLinks, loadBookings } from "./bookings";
 import { z } from "zod";
 import { Bookmark, CalendarDays } from "lucide-react";
 import { dateAt, dayIndex } from "@/lib/domain/itinerary";
@@ -24,6 +26,24 @@ type Props = {
     avatar_color: string;
   }[];
 };
+
+async function loadPlans(tripId: string, index: number) {
+  const db = database();
+  const items: Plan[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await db
+      .from("itinerary_items")
+      .select("id,title,description,start_time,day_index,created_by")
+      .eq("trip_id", tripId)
+      .or(`day_index.eq.${index},day_index.is.null`)
+      .order("sort_order")
+      .range(offset, offset + 499);
+    if (error) return null;
+    items.push(...data);
+    if (data.length < 500) break;
+  }
+  return items;
+}
 
 export async function Itinerary({
   access,
@@ -53,29 +73,21 @@ export async function Itinerary({
     day: "numeric",
     timeZone: "UTC",
   });
-  const items: Plan[] = [];
-  for (let offset = 0; ; offset += 500) {
-    const { data, error } = await database()
-      .from("itinerary_items")
-      .select("id,title,description,start_time,day_index,created_by")
-      .eq("trip_id", trip.id)
-      .or(`day_index.eq.${index},day_index.is.null`)
-      .order("sort_order")
-      .range(offset, offset + 499);
-    if (error)
-      return (
-        <p className="card" role="alert">
-          {t.loadError}
-        </p>
-      );
-    items.push(...data);
-    if (data.length < 500) break;
-  }
+  const [items, bookings] = await Promise.all([
+    loadPlans(trip.id, index),
+    loadBookings(trip.id, date),
+  ]);
+  if (!items)
+    return (
+      <p className="card" role="alert">
+        {t.loadError}
+      </p>
+    );
   return (
     <section className="min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2>{t.tabs[0]}</h2>
-        <form className="flex min-w-0 items-end gap-2" method="get">
+        <Form action="" className="flex min-w-0 items-end gap-2">
           <input
             key={date}
             type="date"
@@ -86,13 +98,13 @@ export async function Itinerary({
             aria-label={t.tabs[0]}
           />
           <button className="primary shrink-0 whitespace-nowrap">{t.go}</button>
-        </form>
+        </Form>
       </div>
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {days.map((i) => {
           const value = dateAt(start, i);
           return (
-            <a
+            <Link
               href={"?date=" + value}
               key={i}
               aria-current={i === index ? "date" : undefined}
@@ -107,7 +119,7 @@ export async function Itinerary({
                   : i + 1 + t.dayLabel}
               </strong>
               {formatter.format(new Date(value))}
-            </a>
+            </Link>
           );
         })}
       </div>
@@ -132,15 +144,7 @@ export async function Itinerary({
                   {list.length}
                 </span>
               </h3>
-              {!wish && (
-                <Bookings
-                  access={access}
-                  trip={trip}
-                  t={t}
-                  members={members}
-                  date={date}
-                />
-              )}
+              {!wish && <BookingLinks rows={bookings} t={t} />}
               <PlanForm {...common} />
               {!list.length && (
                 <p className="py-8 text-center">

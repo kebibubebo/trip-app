@@ -5,9 +5,13 @@ import { Bookings } from "@/components/bookings";
 import { Itinerary } from "@/components/itinerary";
 
 import { CalendarDays, Tickets, ListChecks, Wallet } from "lucide-react";
-import { principal, inviteFor } from "@/lib/auth/principal";
+import {
+  principal,
+  inviteFor,
+  ProfileSetupRequired,
+} from "@/lib/auth/principal";
 import { language } from "@/lib/i18n";
-import { database } from "@/lib/supabase/server";
+import Link from "next/link";
 import {
   Invite,
   Onboarding,
@@ -23,21 +27,15 @@ export default async function Trip({
   searchParams,
 }: PageProps<"/t/[key]">) {
   const { key } = await params;
-  const { trip, admin, memberId, privateLink, session, owner } =
-    await principal(key);
   const { t, code } = await language();
-  const { data: members, error } = await database()
-    .from("trip_members")
-    .select("id,name,avatar_icon,avatar_color,is_owner,access_state")
-    .eq("trip_id", trip.id)
-    .order("created_at");
-  if (error?.code === "42703")
-    return (
-      <main className="card mx-auto max-w-lg" role="alert">
-        {t.profileSetup}
-      </main>
-    );
-  if (error) throw new Error("Roster unavailable");
+  const result = await principal(key).catch((error) => {
+    if (error instanceof ProfileSetupRequired) return null;
+    throw error;
+  });
+  if (!result)
+    return <main className="card mx-auto max-w-lg">{t.profileSetup}</main>;
+  const { trip, admin, memberId, privateLink, session, owner, members } =
+    result;
   const existingOwner = members.find((m) => m.is_owner);
   const heading = (
     <>
@@ -68,12 +66,12 @@ export default async function Trip({
       <main className="card mx-auto max-w-lg space-y-5">
         {heading}
         {!session && (
-          <a
+          <Link
             href="/profile"
             className="block font-bold text-teal-800 underline"
           >
             {t.connect}
-          </a>
+          </Link>
         )}
         {privateLink && <Invite path={"/t/" + inviteFor(key)} t={t} />}
         {privateLink && occupied.length > 0 && (
@@ -110,7 +108,7 @@ export default async function Trip({
           className="fixed inset-x-0 bottom-0 z-10 flex bg-white p-2 shadow-lg md:static md:mt-6 md:grid md:rounded-2xl md:shadow-none"
         >
           {symbols.map((Icon, i) => (
-            <a
+            <Link
               key={i}
               href={"?tab=" + sections[i]}
               aria-current={active === i ? "page" : undefined}
@@ -118,7 +116,7 @@ export default async function Trip({
             >
               <Icon size={20} />
               {t.tabs[i]}
-            </a>
+            </Link>
           ))}
         </nav>
         {privateLink && !existingOwner && (
@@ -129,12 +127,12 @@ export default async function Trip({
           />
         )}
         {owner && !admin && <p>{t.ownerHint}</p>}
-        <a
+        <Link
           className="mt-4 block text-sm font-bold text-teal-800 underline"
           href="/profile"
         >
           {t.profile}
-        </a>
+        </Link>
         <Travelers
           access={key}
           memberId={memberId}
@@ -145,6 +143,7 @@ export default async function Trip({
       </aside>
       {active === 0 ? (
         <Itinerary
+          key={typeof date === "string" ? date : trip.start_date}
           access={key}
           trip={trip}
           code={code}

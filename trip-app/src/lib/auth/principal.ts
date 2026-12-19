@@ -44,45 +44,51 @@ export async function device() {
     ? { id: data.id as string, profileId: data.profile_id as string, digest }
     : null;
 }
+export class ProfileSetupRequired extends Error {}
+
 export async function principal(key: string) {
   const dashboard = z.uuid().safeParse(key).success;
   if (!dashboard && !secret.safeParse(key).success) notFound();
-  const session = await device();
-  if (dashboard && !session) notFound();
-  const db = database();
   const digest = hash(key);
-  const query = db
+  const query = database()
     .from("trips")
-    .select("id,title,start_date,end_date,base_currency,admin_key_hash");
-  const { data: trip, error } = await (
-    dashboard
+    .select(
+      "id,title,start_date,end_date,base_currency,admin_key_hash,trip_members(id,name,avatar_icon,avatar_color,is_owner,access_state,profile_id)",
+    )
+    .order("created_at", { referencedTable: "trip_members" });
+  const [session, { data: trip, error }] = await Promise.all([
+    device(),
+    (dashboard
       ? query.eq("id", key)
       : query.or(`admin_key_hash.eq.${digest},invite_key_hash.eq.${digest}`)
-  ).maybeSingle();
+    ).maybeSingle(),
+  ]);
+  if (error?.code === "42703") throw new ProfileSetupRequired();
   if (error) throw new Error("Trip lookup failed");
   if (!trip) notFound();
-  const { admin_key_hash, ...details } = trip;
-  let memberId: string | null = null;
-  let owner = false;
-  if (session) {
-    const result = await db
-      .from("trip_members")
-      .select("id,is_owner")
-      .eq("trip_id", trip.id)
-      .eq("profile_id", session.profileId)
-      .maybeSingle();
-    if (result.error) throw new Error("Member lookup failed");
-    memberId = result.data?.id ?? null;
-    owner = result.data?.is_owner === true;
-  }
-  if (dashboard && !memberId) notFound();
+  const { admin_key_hash, trip_members, ...details } = trip;
+  const me = session
+    ? trip_members.find((m) => m.profile_id === session.profileId)
+    : undefined;
+  if (dashboard && !me) notFound();
   const privateLink = !dashboard && admin_key_hash === digest;
+  const owner = me?.is_owner === true;
   return {
     trip: details,
+    members: trip_members.map(
+      ({ id, name, avatar_icon, avatar_color, is_owner, access_state }) => ({
+        id,
+        name,
+        avatar_icon,
+        avatar_color,
+        is_owner,
+        access_state,
+      }),
+    ),
     admin: privateLink && owner,
     privateLink,
     owner,
-    memberId,
+    memberId: me?.id ?? null,
     session,
   };
 }

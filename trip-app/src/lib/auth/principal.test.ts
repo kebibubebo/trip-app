@@ -20,6 +20,7 @@ const invite = inviteFor(admin);
 const token = newSecret();
 const query = {
   select: vi.fn().mockReturnThis(),
+  order: vi.fn().mockReturnThis(),
   gt: vi.fn().mockReturnThis(),
   eq: vi.fn().mockReturnThis(),
   or: vi.fn().mockReturnThis(),
@@ -30,7 +31,7 @@ beforeEach(() => {
   get.mockReturnValue(undefined);
   from.mockReturnValue(query);
   query.maybeSingle.mockResolvedValue({
-    data: { id: "trip", admin_key_hash: hash(admin) },
+    data: { id: "trip", admin_key_hash: hash(admin), trip_members: [] },
   });
 });
 
@@ -56,30 +57,40 @@ it("separates admin and invite and strips hashes", async () => {
 });
 it("scopes a global session to this trip and requires the private link for admin controls", async () => {
   get.mockReturnValue({ value: token });
-  query.maybeSingle
-    .mockResolvedValueOnce({ data: { id: "device", profile_id: "profile" } })
-    .mockResolvedValueOnce({
-      data: { id: "trip", admin_key_hash: hash(admin) },
-    })
-    .mockResolvedValueOnce({ data: { id: "me", is_owner: true } });
-  const result = await principal(invite);
-  expect(result.memberId).toBe("me");
-  expect(result.admin).toBe(false);
+  const trip = {
+    id: "trip",
+    admin_key_hash: hash(admin),
+    trip_members: [
+      { id: "other", profile_id: null, is_owner: false },
+      { id: "me", profile_id: "profile", is_owner: true },
+    ],
+  };
+  for (const key of [invite, admin]) {
+    query.maybeSingle
+      .mockResolvedValueOnce({ data: trip })
+      .mockResolvedValueOnce({ data: { id: "device", profile_id: "profile" } });
+    const result = await principal(key);
+    expect(result.memberId).toBe("me");
+    expect(result.admin).toBe(key === admin);
+    expect(result.trip).toEqual({ id: "trip" });
+    expect(result.members[1]).not.toHaveProperty("profile_id");
+  }
   expect(get).toHaveBeenCalledWith("tripnote_device");
-  expect(query.eq.mock.calls).toEqual([
-    ["token_hash", hash(token)],
-    ["trip_id", "trip"],
-    ["profile_id", "profile"],
+  expect(query.eq).toHaveBeenCalledWith("token_hash", hash(token));
+  expect(from.mock.calls.flat()).toEqual([
+    "trips",
+    "profile_devices",
+    "trips",
+    "profile_devices",
   ]);
 });
 it("rejects a dashboard trip URL after a reset", async () => {
   get.mockReturnValue({ value: token });
   query.maybeSingle
-    .mockResolvedValueOnce({ data: { id: "device", profile_id: "profile" } })
     .mockResolvedValueOnce({
-      data: { id: "trip", admin_key_hash: hash(admin) },
+      data: { id: "trip", trip_members: [{ id: "me", profile_id: null }] },
     })
-    .mockResolvedValueOnce({ data: null });
+    .mockResolvedValueOnce({ data: { id: "device", profile_id: "profile" } });
   await expect(
     principal("7e80da3a-624f-40e3-8d0d-d02f081acbb4"),
   ).rejects.toThrow("404");

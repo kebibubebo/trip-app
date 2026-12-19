@@ -1,5 +1,7 @@
 # Tripnote
 
+운영자용 [여행 소유자 및 글로벌 프로필 복구 절차](docs/recovery/README.md)
+
 1. Supabase SQL Editor에서 [001_trips.sql](supabase/migrations/001_trips.sql), [002_itinerary.sql](supabase/migrations/002_itinerary.sql), [003_bookings.sql](supabase/migrations/003_bookings.sql), [004_checklists.sql](supabase/migrations/004_checklists.sql), [005_expenses.sql](supabase/migrations/005_expenses.sql), [006_translations.sql](supabase/migrations/006_translations.sql), [007_animal_avatars.sql](supabase/migrations/007_animal_avatars.sql), [008_expense_extras.sql](supabase/migrations/008_expense_extras.sql), [009_profiles.sql](supabase/migrations/009_profiles.sql) 순서로 각각 한 번 실행합니다. 008까지 적용했다면 009만 실행합니다.
 2. 루트에 `.env.local`을 만들고 아래 값을 설정합니다. 번역용 API 키는 필요하지 않습니다.
 

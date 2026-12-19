@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Plane,
   BedDouble,
@@ -31,10 +32,9 @@ type Props = {
     avatar_icon: string;
     avatar_color: string;
   }[];
-  date?: string;
 };
 
-export async function Bookings({ access, t, trip, members, date }: Props) {
+export async function loadBookings(tripId: string, date?: string) {
   const db = database();
   const rows: Booking[] = [];
   for (let offset = 0; ; offset += 500) {
@@ -43,7 +43,7 @@ export async function Bookings({ access, t, trip, members, date }: Props) {
       .select(
         "id,kind,title,notes,starts_at,created_by,reference_code,location_url,voucher_url,on_itinerary,amount_minor::text,paid_by",
       )
-      .eq("trip_id", trip.id)
+      .eq("trip_id", tripId)
       .order("starts_at")
       .order("id");
     if (date)
@@ -53,33 +53,48 @@ export async function Bookings({ access, t, trip, members, date }: Props) {
         .lte("starts_at", date + "T23:59:59");
 
     const { data, error } = await query.range(offset, offset + 499);
-    if (error) return <p role="alert">{t.bookingLoadError}</p>;
+    if (error) return null;
     rows.push(...data);
     if (data.length < 500) break;
   }
+  return rows;
+}
+
+export function BookingLinks({
+  rows,
+  t,
+}: {
+  rows: Booking[] | null;
+  t: Dictionary;
+}) {
+  if (!rows) return <p role="alert">{t.bookingLoadError}</p>;
+  return rows.length ? (
+    <div className="mb-3 grid gap-2">
+      {rows.map((b) => {
+        const Icon = icons[b.kind];
+        return (
+          <Link
+            className="flex items-center gap-2 rounded-xl bg-teal-900 p-3 text-sm text-white"
+            key={b.id}
+            href={"?tab=bookings#b-" + b.id}
+          >
+            <Icon className="shrink-0" size={18} />
+            <time>{b.starts_at.slice(11, 16)}</time>
+            <strong>{b.title}</strong>
+          </Link>
+        );
+      })}
+    </div>
+  ) : null;
+}
+
+export async function Bookings({ access, t, trip, members }: Props) {
+  const rows = await loadBookings(trip.id);
+  if (!rows) return <p role="alert">{t.bookingLoadError}</p>;
   const currency = trip.base_currency;
   const places = digits(currency);
   const money = (s: string) => decimal(s, places) + " " + currency;
   const common = { access, t, members, currency, places };
-  if (date)
-    return rows.length ? (
-      <div className="mb-3 grid gap-2">
-        {rows.map((b) => {
-          const Icon = icons[b.kind];
-          return (
-            <a
-              className="flex items-center gap-2 rounded-xl bg-teal-900 p-3 text-sm text-white"
-              key={b.id}
-              href={"?tab=bookings#b-" + b.id}
-            >
-              <Icon className="shrink-0" size={18} />
-              <time>{b.starts_at.slice(11, 16)}</time>
-              <strong>{b.title}</strong>
-            </a>
-          );
-        })}
-      </div>
-    ) : null;
   return (
     <section className="min-w-0 space-y-4">
       <h2>
@@ -145,7 +160,9 @@ export async function Bookings({ access, t, trip, members, date }: Props) {
             )}
             <div className="flex flex-wrap gap-4 text-sm font-semibold text-teal-800">
               {b.on_itinerary && (
-                <a href={"?date=" + b.starts_at.slice(0, 10)}>{t.tabs[0]} ↗</a>
+                <Link href={"?date=" + b.starts_at.slice(0, 10)}>
+                  {t.tabs[0]} ↗
+                </Link>
               )}
               {b.location_url && (
                 <a
