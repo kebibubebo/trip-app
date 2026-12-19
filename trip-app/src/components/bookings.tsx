@@ -1,0 +1,184 @@
+import {
+  Plane,
+  BedDouble,
+  Car,
+  Ticket,
+  Bookmark,
+  MapPin,
+  ExternalLink,
+} from "lucide-react";
+import { TranslatableText } from "./translatable-text";
+import { database } from "@/lib/supabase/server";
+import { digits, decimal, type Booking } from "@/lib/domain/bookings";
+import type { Dictionary } from "@/lib/i18n";
+import { BookingForm, CopyReference } from "./booking-form";
+import { MemberAvatar } from "./member-avatar";
+
+const icons = {
+  FLIGHT: Plane,
+  STAY: BedDouble,
+  CAR: Car,
+  ACTIVITY: Ticket,
+  OTHER: Bookmark,
+};
+type Props = {
+  access: string;
+  t: Dictionary;
+  trip: { id: string; base_currency: string };
+  members: {
+    id: string;
+    name: string;
+    avatar_icon: string;
+    avatar_color: string;
+  }[];
+  date?: string;
+};
+
+export async function Bookings({ access, t, trip, members, date }: Props) {
+  const db = database();
+  const rows: Booking[] = [];
+  for (let offset = 0; ; offset += 500) {
+    let query = db
+      .from("bookings")
+      .select(
+        "id,kind,title,notes,starts_at,created_by,reference_code,location_url,voucher_url,on_itinerary,amount_minor::text,paid_by",
+      )
+      .eq("trip_id", trip.id)
+      .order("starts_at")
+      .order("id");
+    if (date)
+      query = query
+        .eq("on_itinerary", true)
+        .gte("starts_at", date + "T00:00:00")
+        .lte("starts_at", date + "T23:59:59");
+
+    const { data, error } = await query.range(offset, offset + 499);
+    if (error) return <p role="alert">{t.bookingLoadError}</p>;
+    rows.push(...data);
+    if (data.length < 500) break;
+  }
+  const currency = trip.base_currency;
+  const places = digits(currency);
+  const money = (s: string) => decimal(s, places) + " " + currency;
+  const common = { access, t, members, currency, places };
+  if (date)
+    return rows.length ? (
+      <div className="mb-3 grid gap-2">
+        {rows.map((b) => {
+          const Icon = icons[b.kind];
+          return (
+            <a
+              className="flex items-center gap-2 rounded-xl bg-teal-900 p-3 text-sm text-white"
+              key={b.id}
+              href={"?tab=bookings#b-" + b.id}
+            >
+              <Icon className="shrink-0" size={18} />
+              <time>{b.starts_at.slice(11, 16)}</time>
+              <strong>{b.title}</strong>
+            </a>
+          );
+        })}
+      </div>
+    ) : null;
+  return (
+    <section className="min-w-0 space-y-4">
+      <h2>
+        {t.tabs[1]} · {rows.length}
+      </h2>
+      <BookingForm {...common} />
+      {!rows.length && <p className="card text-center">{t.empty}</p>}
+      {rows.map((b) => {
+        const Icon = icons[b.kind];
+        const payer = members.find((m) => m.id === b.paid_by);
+        const creator = members.find((m) => m.id === b.created_by);
+        return (
+          <article
+            id={"b-" + b.id}
+            key={b.id}
+            className="card scroll-mt-4 space-y-4 target:ring-2 target:ring-teal-600"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-teal-800">
+              <Icon size={18} />
+              {t.kinds[b.kind]}
+              <time className="ml-auto">
+                {b.starts_at.slice(0, 16).replace("T", " ")}
+              </time>
+            </div>
+            <h3 className="text-xl font-bold">
+              <TranslatableText
+                access={access}
+                t={t}
+                id={b.id}
+                source="booking"
+                text={b.title}
+              />
+            </h3>
+            {b.notes && (
+              <p>
+                <TranslatableText
+                  t={t}
+                  access={access}
+                  id={b.id}
+                  source="notes"
+                  text={b.notes}
+                />
+              </p>
+            )}
+            {payer && b.amount_minor && (
+              <div className="flex flex-wrap items-center gap-2">
+                <MemberAvatar
+                  icon={payer.avatar_icon}
+                  color={payer.avatar_color}
+                />
+                {t.payer} · {payer.name}
+                <strong className="ml-auto">{money(b.amount_minor)}</strong>
+              </div>
+            )}
+
+            {b.reference_code && (
+              <CopyReference
+                key={b.reference_code}
+                value={b.reference_code}
+                label={t.reference}
+                copied={t.copied}
+              />
+            )}
+            <div className="flex flex-wrap gap-4 text-sm font-semibold text-teal-800">
+              {b.on_itinerary && (
+                <a href={"?date=" + b.starts_at.slice(0, 10)}>{t.tabs[0]} ↗</a>
+              )}
+              {b.location_url && (
+                <a
+                  href={b.location_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MapPin className="inline" size={16} /> {t.location_url}
+                </a>
+              )}
+              {b.voucher_url && (
+                <a
+                  href={b.voucher_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink className="inline" size={16} /> {t.voucher_url}
+                </a>
+              )}
+            </div>
+            {creator && (
+              <p className="flex items-center gap-2">
+                <MemberAvatar
+                  icon={creator.avatar_icon}
+                  color={creator.avatar_color}
+                />
+                {creator.name}
+              </p>
+            )}
+            <BookingForm {...common} item={b} key={JSON.stringify(b)} />
+          </article>
+        );
+      })}
+    </section>
+  );
+}

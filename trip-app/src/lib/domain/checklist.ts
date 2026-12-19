@@ -1,0 +1,52 @@
+import { z } from "zod";
+
+export const packingKeys = [
+  "passport",
+  "wallet",
+  "charger",
+  "clothes",
+  "toiletries",
+  "medicine",
+] as const;
+const kind = z.enum(["SHARED_TODO", "PACKING"]);
+const id = z.uuid();
+const title = z.string().trim().min(1).max(120);
+const save = { action: z.literal("save"), id: id.optional(), title };
+
+export const checklistChange = z.union([
+  z.object({
+    ...save,
+    kind: z.literal("SHARED_TODO"),
+    assignee_id: z.union([id, z.literal("")]).transform((v) => v || null),
+    due_date: z
+      .union([z.iso.date(), z.literal("")])
+      .transform((v) => v || null),
+  }),
+  z.object({ ...save, kind: z.literal("PACKING") }),
+  z.object({
+    action: z.literal("check"),
+    kind,
+    id,
+    checked: z.enum(["yes", "no"]).transform((v) => v === "yes"),
+  }),
+  z.object({ action: z.literal("delete"), kind, id }),
+  z.object({ action: z.literal("template") }),
+]);
+
+export type ChecklistItem = {
+  id: string;
+  kind: z.infer<typeof kind>;
+  title: string | null;
+  template_key: (typeof packingKeys)[number] | null;
+  created_by: string;
+  assignee_id: string | null;
+  due_date: string | null;
+  completed: boolean;
+  packing_checks: { member_id: string }[];
+};
+
+export function isChecked(item: ChecklistItem) {
+  return item.kind === "SHARED_TODO"
+    ? item.completed
+    : item.packing_checks.length > 0;
+}

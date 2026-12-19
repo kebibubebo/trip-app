@@ -1,0 +1,219 @@
+@import "tailwindcss";
+
+body {
+  background: #f2f6f4;
+  color: #173b39;
+  font-family: Arial, sans-serif;
+}
+main {
+  width: min(100% - 2rem, 72rem);
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin: 0.8rem 0 0.35rem;
+  letter-spacing: -0.035em;
+}
+h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+p {
+  color: #516764;
+  font-size: 0.94rem;
+}
+[role="alert"] {
+  color: #ad3030;
+}
+.card {
+  background: white;
+  border: 1px solid #dfe9e6;
+  border-radius: 24px;
+  padding: clamp(20px, 4vw, 36px);
+}
+label,
+legend {
+  font-weight: 600;
+  font-size: 0.94rem;
+  min-width: 0;
+}
+input:not([type="radio"], [type="checkbox"]),
+select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0.85rem;
+  margin-top: 0.45rem;
+  font: inherit;
+  font-weight: 400;
+  background: white;
+  border: 1px solid #cddbd7;
+  border-radius: 12px;
+}
+button,
+.choice {
+  cursor: pointer;
+}
+.primary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 12px;
+  background: #11665e;
+  color: white;
+  font-weight: 600;
+}
+.primary {
+  text-wrap: balance;
+  word-break: keep-all;
+}
+.primary:hover {
+  background: #114e48;
+}
+.choice {
+  display: inline-block;
+  position: relative;
+  margin: 0.65rem 0.5rem 0 0;
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+}
+.choice input:is(:checked, :focus-visible) + span {
+  outline: 2px solid #11665e;
+  outline-offset: 2px;
+}
+nav {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.home {
+  max-width: 65rem;
+  margin-block: clamp(1rem, 6vh, 5rem) 2rem;
+}
+.postcard {
+  background: #dff3eb url(/coast.svg) center bottom / 100% auto no-repeat;
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  padding-bottom: 61.7%;
+}
+.postcard h1 {
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  line-height: 1.16;
+  word-break: keep-all;
+}
+.postcard p {
+  color: #2a5953;
+  text-wrap: pretty;
+}
+.error-message {
+  display: none;
+}
+html:lang(ko) .error-message:lang(ko),
+html:lang(en) .error-message:lang(en),
+html:lang(ja) .error-message:lang(ja) {
+  display: grid;
+}
+:focus-visible {
+  outline: 3px solid #117c70;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+button:not(:disabled),
+a,
+summary {
+  touch-action: manipulation;
+}
+summary {
+  cursor: pointer;
+}
+input,
+select,
+textarea,
+button,
+summary {
+  scroll-margin-block: 6rem;
+}
+select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[aria-current="page"] {
+  font-weight: 700;
+}
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  .home {
+    margin-top: 0;
+    max-width: 32rem;
+    border-radius: 1.5rem;
+  }
+  .postcard {
+    padding: 1.25rem 1.5rem 1.5rem;
+    background-image: none;
+    position: relative;
+    isolation: isolate;
+  }
+  .postcard::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 45%;
+    aspect-ratio: 600/370;
+    background: url(/coast.svg) center bottom/cover no-repeat;
+    border-top-left-radius: 90% 100%;
+    z-index: -1;
+  }
+  .postcard h1 {
+    font-size: 1.4rem;
+    max-width: 70%;
+    margin-top: 0;
+  }
+  .postcard p {
+    font-size: 0.875rem;
+    max-width: 57%;
+  }
+  .postcard ul {
+    display: none;
+  }
+  input:not([type="radio"], [type="checkbox"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  nav {
+    border-top: 1px solid #dce9e4;
+  }
+  nav a {
+    min-height: 3.5rem;
+  }
+  main:has(nav) {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  }
+}
+.animal-grid {
+  min-width: 0;
+  max-height: 15rem;
+  overflow-y: auto;
+  padding: 4px;
+}
+.animal-grid .choice {
+  margin: 4px;
+}
+.animal-grid input {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.animal-grid input:checked + span {
+  background-color: #c0f2e4 !important;
+}
