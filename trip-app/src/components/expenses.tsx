@@ -1,3 +1,4 @@
+import { EmptyState } from "./ui/empty-state";
 import Link from "next/link";
 import { TranslatableText } from "./translatable-text";
 import { Transfers } from "./transfers";
@@ -70,16 +71,16 @@ export async function Expenses({
       <h2>
         {t.tabs[3]} · {rows.length}
       </h2>
-      <div className="rounded-3xl bg-teal-900 p-6 text-white">
+      <div className="rounded-3xl bg-accent p-5 text-accent-foreground">
         {t.totalExpenses}
         <strong className="block text-3xl">{money(total)}</strong>
       </div>
-      <ExpenseForm {...common} />
-      {!rows.length ? (
-        <p className="card">{t.empty}</p>
-      ) : (
+      <EmptyState empty={!rows.length} emoji="👛" message={t.emptyExpenses}>
+        <ExpenseForm {...common} />
+      </EmptyState>
+      {rows.length > 0 && (
         <>
-          <section className="card space-y-3">
+          <section className="card space-y-4">
             <Transfers
               key={nets.map((b) => b.id + ":" + b.net).join(",")}
               balances={nets}
@@ -111,7 +112,7 @@ export async function Expenses({
             </details>
           </section>
           {rows.map((item) => (
-            <article className="card space-y-3" key={item.id}>
+            <article className="card space-y-4" key={item.id}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-lg font-bold">
                   <TranslatableText
@@ -139,7 +140,7 @@ export async function Expenses({
                 {t.payer} {person(item.paid_by)}
                 {item.booking_id && (
                   <Link
-                    className="ml-auto font-bold text-teal-700"
+                    className="ml-auto font-bold text-accent-foreground"
                     href={"?tab=bookings#b-" + item.booking_id}
                   >
                     {t.tabs[1]} ↗
@@ -160,7 +161,7 @@ export async function Expenses({
                     <span>
                       {people.get(s.id)?.name}
                       {item.extras_minor?.[s.id] && (
-                        <small className="block text-teal-800">
+                        <small className="block text-accent-foreground">
                           {t.extra} {money(BigInt(item.extras_minor[s.id]))}
                         </small>
                       )}

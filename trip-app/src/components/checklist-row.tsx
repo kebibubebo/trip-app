@@ -1,8 +1,9 @@
 "use client";
+import { FormSheet } from "./ui/form-sheet";
 import { TranslatableText } from "./translatable-text";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Check, Plus, CalendarDays } from "lucide-react";
+import { Check, CalendarDays } from "lucide-react";
 import { changeChecklist } from "@/app/checklist";
 import { isChecked, type ChecklistItem } from "@/lib/domain/checklist";
 import type { Dictionary } from "@/lib/i18n";
@@ -19,7 +20,7 @@ function DueDate({ initial, t }: { initial: string; t: Dictionary }) {
       </label>
       <button
         type="button"
-        className="mt-1 py-1 text-sm text-teal-800 underline disabled:no-underline"
+        className="mt-1 py-1 text-sm text-accent-foreground underline disabled:no-underline"
         onClick={() => {
           if (input.current) input.current.value = "";
         }}
@@ -51,8 +52,7 @@ export function ChecklistRow({
   template?: boolean;
 }) {
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const details = useRef<HTMLDetailsElement>(null);
+  const [failed, setFailed] = useState<"inline" | "sheet" | null>(null);
   const packing = kind === "PACKING";
   const title =
     item?.title ?? (item?.template_key ? t.essentials[item.template_key] : "");
@@ -74,13 +74,15 @@ export function ChecklistRow({
     data.set("kind", kind);
     if (item) data.set("id", item.id);
     setPending(true);
-    setFailed(false);
+    setFailed(null);
+    const sheet = form.closest("dialog");
+    const errorTarget = sheet ? "sheet" : "inline";
     try {
-      if (!(await changeChecklist(access, data))) return setFailed(true);
+      if (!(await changeChecklist(access, data))) return setFailed(errorTarget);
       if (!item) form.reset();
-      if (details.current) details.current.open = false;
+      sheet?.close();
     } catch {
-      setFailed(true);
+      setFailed(errorTarget);
     } finally {
       setPending(false);
     }
@@ -88,7 +90,7 @@ export function ChecklistRow({
   return (
     <fieldset
       disabled={pending}
-      className="min-w-0 rounded-2xl bg-white p-4 text-sm disabled:opacity-60"
+      className="min-w-0 text-sm disabled:opacity-60"
     >
       {item && (
         <>
@@ -108,13 +110,15 @@ export function ChecklistRow({
               <span
                 className={
                   checked
-                    ? "grid size-6 shrink-0 place-items-center rounded-lg bg-teal-700 text-white"
-                    : "size-6 shrink-0 rounded-lg border-2 border-slate-300"
+                    ? "grid size-6 shrink-0 place-items-center rounded-lg bg-accent-foreground text-white"
+                    : "size-6 shrink-0 rounded-lg border-2 border-border"
                 }
               >
                 {checked && <Check size={18} />}
               </span>
-              <span className={checked ? "text-slate-500 line-through" : ""}>
+              <span
+                className={checked ? "text-muted-foreground line-through" : ""}
+              >
                 {title}
               </span>
             </button>
@@ -131,7 +135,7 @@ export function ChecklistRow({
             )}
           </form>
           {!packing && (
-            <div className="my-2 flex flex-wrap items-center gap-2 text-slate-600">
+            <div className="my-2 flex flex-wrap items-center gap-2 text-muted-foreground">
               {assigned ? (
                 <>
                   <MemberAvatar
@@ -155,22 +159,17 @@ export function ChecklistRow({
           )}
         </>
       )}
-      <details ref={details}>
-        <summary className="cursor-pointer py-1 font-semibold text-teal-800">
-          {item ? (
-            t.edit
-          ) : (
-            <>
-              <Plus className="inline" size={16} />
-              {packing ? t.addPacking : t.addTodo}
-            </>
-          )}
-        </summary>
+      <FormSheet
+        title={item ? t.edit : packing ? t.addPacking : t.addTodo}
+        mode={item ? "edit" : "add"}
+        closeLabel={t.close}
+        pending={pending}
+      >
         <form
           key={JSON.stringify([title, item?.assignee_id, item?.due_date])}
           method="post"
           onSubmit={submit}
-          className="mt-2 grid gap-3"
+          className="grid gap-4"
         >
           <label>
             {t.itemName}
@@ -219,11 +218,12 @@ export function ChecklistRow({
             </button>
           )}
         </form>
-      </details>
+        {failed === "sheet" && <p role="alert">{t.failed}</p>}
+      </FormSheet>
       {template && (
         <form method="post" onSubmit={submit}>
           <button
-            className="mt-2 w-full rounded-xl bg-amber-100 p-3 font-semibold"
+            className="mt-3 block w-full rounded-full bg-white p-3 font-semibold text-accent-foreground"
             name="action"
             value="template"
           >
@@ -231,7 +231,7 @@ export function ChecklistRow({
           </button>
         </form>
       )}
-      {failed && <p role="alert">{t.failed}</p>}
+      {failed === "inline" && <p role="alert">{t.failed}</p>}
     </fieldset>
   );
 }

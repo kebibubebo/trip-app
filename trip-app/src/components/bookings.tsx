@@ -1,3 +1,4 @@
+import { EmptyState } from "./ui/empty-state";
 import Link from "next/link";
 import {
   Plane,
@@ -84,7 +85,7 @@ export function BookingLinks({
         const Icon = icons[b.kind];
         return (
           <Link
-            className="flex items-center gap-2 rounded-xl bg-teal-900 p-3 text-sm text-white"
+            className="flex items-center gap-2 rounded-xl bg-accent-foreground p-3 text-sm text-white"
             key={b.id}
             href={"?tab=bookings#b-" + b.id}
           >
@@ -118,8 +119,10 @@ export async function Bookings({ access, t, trip, members }: Props) {
       <h2>
         {t.tabs[1]} · {rows.length}
       </h2>
-      <BookingForm {...common} />
-      {!rows.length && <p className="card text-center">{t.empty}</p>}
+      <EmptyState empty={!rows.length} emoji="🎟️" message={t.emptyBookings}>
+        <BookingForm {...common} />
+      </EmptyState>
+
       {rows.map((b) => {
         const Icon = icons[b.kind];
         const payer = members.find((m) => m.id === b.paid_by);
@@ -128,9 +131,9 @@ export async function Bookings({ access, t, trip, members }: Props) {
           <article
             id={"b-" + b.id}
             key={b.id}
-            className="card scroll-mt-4 space-y-4 target:ring-2 target:ring-teal-600"
+            className="card scroll-mt-4 space-y-4 target:ring-2 target:ring-ring"
           >
-            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-teal-800">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-accent-foreground">
               <Icon size={18} />
               {t.kinds[b.kind]}
               <span className="ml-auto">
@@ -158,7 +161,7 @@ export async function Bookings({ access, t, trip, members }: Props) {
                 (field) =>
                   b.details[field] && (
                     <div key={field}>
-                      <dt className="text-slate-500">
+                      <dt className="text-muted-foreground">
                         {t.bookingFields[field]}
                       </dt>
                       <dd className="font-semibold">{b.details[field]}</dd>
@@ -196,7 +199,7 @@ export async function Bookings({ access, t, trip, members }: Props) {
                 copied={t.copied}
               />
             )}
-            <div className="flex flex-wrap gap-4 text-sm font-semibold text-teal-800">
+            <div className="flex flex-wrap gap-4 text-sm font-semibold text-accent-foreground">
               {b.on_itinerary && (
                 <Link href={"?date=" + b.starts_at.slice(0, 10)}>
                   {t.tabs[0]} ↗

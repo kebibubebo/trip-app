@@ -1,77 +1,279 @@
 @import "tailwindcss";
 
-body {
-  background: #f2f6f4;
-  color: #173b39;
-  font-family: Arial, sans-serif;
+:root {
+  --background: #fdfbf7;
+  --foreground: #39251f;
+  --primary: #f47c5d;
+  --primary-foreground: #35190f;
+  --card: #fff;
+  --accent: #fff2e7;
+  --accent-foreground: #983e26;
+  --muted: #ffdfcd;
+  --muted-foreground: #765f55;
+  --border: #efdfd2;
+  --input: #dcc6b5;
+  --ring: #b5482c;
+  --soft-shadow: 0 5px 20px #703c1e08, 0 2px 3px #703c1e05;
 }
-main {
-  width: min(100% - 2rem, 72rem);
-  overflow-wrap: anywhere;
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-butter: #fff5d9;
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
-h1 {
-  font-size: 1.8rem;
-  font-weight: 800;
-  margin: 0.8rem 0 0.35rem;
-  letter-spacing: -0.035em;
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family:
+      ui-rounded, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    accent-color: var(--ring);
+  }
+  main,
+  .shell-header {
+    width: min(100% - 2rem, 72rem);
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.3;
+  }
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 750;
+  }
+  p {
+    color: var(--muted-foreground);
+    font-size: 0.94rem;
+  }
+  label,
+  legend {
+    min-width: 0;
+    font-weight: 600;
+    font-size: 0.94rem;
+  }
+  input:not([type="radio"], [type="checkbox"]),
+  select,
+  textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    margin-top: 0.4rem;
+    font-size: 1rem;
+    font-weight: 400;
+    background: var(--card);
+    border: 1px solid var(--input);
+    border-radius: 1rem;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+  }
+  button,
+  .choice,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  button:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  button,
+  a,
+  summary {
+    touch-action: manipulation;
+  }
+  input,
+  select,
+  textarea,
+  button,
+  summary {
+    scroll-margin-block: 6rem;
+  }
+  select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button, a, summary, .choice, input, select, [role="button"]) {
+      transition:
+        scale 0.14s ease,
+        background-color 0.18s ease,
+        box-shadow 0.18s ease;
+    }
+    :where(
+      button:enabled,
+      a,
+      summary,
+      .choice,
+      input:enabled,
+      select:enabled,
+      [role="button"]
+    ):active {
+      scale: 0.97;
+    }
+  }
 }
-h2 {
-  font-size: 1.2rem;
-  font-weight: 700;
+
+@layer components {
+  .app-shell aside {
+    @apply self-start md:sticky md:top-4;
+  }
+  .card,
+  .dialog,
+  .shell-tabs {
+    @apply rounded-3xl bg-card;
+    box-shadow: var(--soft-shadow);
+  }
+  .card {
+    @apply p-5;
+  }
+  .dialog {
+    word-break: normal;
+    @apply m-auto w-[min(28rem,92vw)] max-h-[90dvh] overflow-y-auto p-6 text-foreground shadow-xl backdrop:bg-foreground/25;
+  }
+  .sheet {
+    @apply mt-auto mb-0 w-full max-w-xl rounded-b-none px-5 pt-0 text-base font-normal;
+    overscroll-behavior: contain;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  .secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-foreground hover:bg-muted;
+  }
+  .empty-state {
+    @apply grid justify-items-center gap-4 rounded-3xl bg-butter px-4 py-8;
+    word-break: keep-all;
+  }
+  .empty-state > fieldset > .primary {
+    margin-inline: auto;
+  }
+  .panel {
+    @apply min-w-0 rounded-3xl bg-accent p-5;
+  }
+  .panel .empty-state {
+    @apply bg-transparent px-0 py-5;
+  }
+  .panel li > fieldset {
+    @apply grid gap-2 rounded-2xl bg-white p-5;
+  }
+  .panel li .secondary {
+    justify-self: start;
+  }
+  .primary {
+    @apply flex min-h-12 items-center justify-center gap-2 rounded-full border border-accent-foreground/15 bg-primary px-5 py-3 font-bold text-primary-foreground;
+    text-wrap: balance;
+    word-break: keep-all;
+    box-shadow: 0 3px 0 #963c231a;
+  }
+  .primary:hover:not(:disabled) {
+    background: #ff9273;
+  }
+  .app-shell {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    padding-bottom: 4rem;
+  }
+  .account-shell {
+    max-width: 64rem;
+    grid-template-columns: 35% minmax(0, 1fr);
+  }
+  .shell-tabs {
+    @apply z-10 grid gap-1 p-2 text-muted-foreground;
+  }
+  .shell-tabs a:hover {
+    background: var(--accent);
+  }
+  .shell-tabs a[aria-current] {
+    @apply bg-primary font-bold text-primary-foreground;
+  }
+  .trip-heading {
+    margin-bottom: 1.25rem;
+  }
+  .trip-heading h1 {
+    font-size: 1.5rem;
+    margin-bottom: 0.65rem;
+  }
+  .postcard {
+    @apply mt-5 rounded-3xl border border-border;
+    background: #ffead9 url(/coast.svg) center bottom / 100% auto no-repeat;
+    padding: clamp(1.25rem, 2.4vw, 2rem);
+    padding-bottom: 66%;
+    word-break: keep-all;
+  }
+  .postcard h1 {
+    font-size: clamp(1.45rem, 2.6vw, 2rem);
+  }
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    .app-shell {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+      padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+    }
+
+    .shell-tabs {
+      @apply fixed inset-x-0 top-auto mx-auto flex w-[min(28rem,96%)] rounded-full p-1.5;
+      bottom: calc(0.75rem + env(safe-area-inset-bottom));
+      box-shadow: 0 6px 26px #66311d24;
+    }
+    .account-shell .shell-tabs {
+      max-width: 19rem;
+    }
+    .trip-shell .shell-tabs a {
+      @apply flex-col gap-1 px-1 py-2 text-xs;
+    }
+    .account-shell .shell-tabs a {
+      @apply gap-2 py-3 text-sm;
+    }
+    .postcard {
+      margin: 0;
+      padding: 0.875rem 39% 0.875rem 1rem;
+      position: relative;
+      overflow: hidden;
+      background-image: none;
+    }
+    .postcard::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 auto;
+      width: 40%;
+      aspect-ratio: 600/370;
+      background: url(/coast.svg) center bottom / cover;
+      border-top-left-radius: 95%;
+    }
+    .postcard h1 {
+      font-size: 1.25rem;
+    }
+    .postcard p {
+      font-size: 0.875rem;
+      margin-top: 0.5rem;
+    }
+  }
 }
-p {
-  color: #516764;
-  font-size: 0.94rem;
-}
+
 [role="alert"] {
   color: #ad3030;
-}
-.card {
-  background: white;
-  border: 1px solid #dfe9e6;
-  border-radius: 24px;
-  padding: clamp(20px, 4vw, 36px);
-}
-label,
-legend {
-  font-weight: 600;
-  font-size: 0.94rem;
-  min-width: 0;
-}
-input:not([type="radio"], [type="checkbox"]),
-select {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 0.85rem;
-  margin-top: 0.45rem;
-  font: inherit;
-  font-weight: 400;
-  background: white;
-  border: 1px solid #cddbd7;
-  border-radius: 12px;
-}
-button,
-.choice {
-  cursor: pointer;
-}
-.primary {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.9rem;
-  border-radius: 12px;
-  background: #11665e;
-  color: white;
-  font-weight: 600;
-}
-.primary {
-  text-wrap: balance;
-  word-break: keep-all;
-}
-.primary:hover {
-  background: #114e48;
 }
 .choice {
   display: inline-block;
@@ -83,30 +285,8 @@ button,
   opacity: 0;
 }
 .choice input:is(:checked, :focus-visible) + span {
-  outline: 2px solid #11665e;
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-nav {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-}
-
-.home {
-  max-width: 65rem;
-  margin-block: clamp(1rem, 6vh, 5rem) 2rem;
-}
-.postcard {
-  background: #dff3eb url(/coast.svg) center bottom / 100% auto no-repeat;
-  padding: clamp(1.5rem, 4vw, 3.5rem);
-  padding-bottom: 61.7%;
-}
-.postcard h1 {
-  font-size: clamp(2rem, 3.6vw, 3rem);
-  line-height: 1.16;
-  word-break: keep-all;
-}
-.postcard p {
-  color: #2a5953;
-  text-wrap: pretty;
 }
 .error-message {
   display: none;
@@ -115,89 +295,6 @@ html:lang(ko) .error-message:lang(ko),
 html:lang(en) .error-message:lang(en),
 html:lang(ja) .error-message:lang(ja) {
   display: grid;
-}
-:focus-visible {
-  outline: 3px solid #117c70;
-  outline-offset: 3px;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-button:not(:disabled),
-a,
-summary {
-  touch-action: manipulation;
-}
-summary {
-  cursor: pointer;
-}
-input,
-select,
-textarea,
-button,
-summary {
-  scroll-margin-block: 6rem;
-}
-select {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-[aria-current="page"] {
-  font-weight: 700;
-}
-@media (max-width: 767px) {
-  html {
-    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-  }
-  .home {
-    margin-top: 0;
-    max-width: 32rem;
-    border-radius: 1.5rem;
-  }
-  .postcard {
-    padding: 1.25rem 1.5rem 1.5rem;
-    background-image: none;
-    position: relative;
-    isolation: isolate;
-  }
-  .postcard::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 45%;
-    aspect-ratio: 600/370;
-    background: url(/coast.svg) center bottom/cover no-repeat;
-    border-top-left-radius: 90% 100%;
-    z-index: -1;
-  }
-  .postcard h1 {
-    font-size: 1.4rem;
-    max-width: 70%;
-    margin-top: 0;
-  }
-  .postcard p {
-    font-size: 0.875rem;
-    max-width: 57%;
-  }
-  .postcard ul {
-    display: none;
-  }
-  input:not([type="radio"], [type="checkbox"]),
-  select,
-  textarea {
-    font-size: 16px;
-  }
-  nav {
-    border-top: 1px solid #dce9e4;
-  }
-  nav a {
-    min-height: 3.5rem;
-  }
-  main:has(nav) {
-    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
-  }
 }
 .animal-grid {
   min-width: 0;
@@ -215,7 +312,7 @@ select {
   cursor: pointer;
 }
 .animal-grid input:checked + span {
-  background-color: #c0f2e4 !important;
+  background-color: var(--muted) !important;
 }
 
 input.trip-date[type="date"],
@@ -226,4 +323,8 @@ input.trip-time[type="text"] {
   input.trip-date::-webkit-calendar-picker-indicator {
     display: none;
   }
+}
+
+html:has(dialog:modal) {
+  overflow: hidden;
 }

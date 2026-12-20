@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppShell } from "@/components/app-shell";
 import { device } from "@/lib/auth/principal";
 import { language, type Dictionary } from "@/lib/i18n";
 import { configured, database } from "@/lib/supabase/server";
@@ -6,19 +6,18 @@ import { ProfileControls } from "./profile-controls";
 import { MyTrips } from "@/components/my-trips";
 
 export default async function ProfilePage() {
-  const { t } = await language();
+  const { t, code } = await language();
   if (!configured())
     return <main className="card mx-auto max-w-xl">{t.offline}</main>;
   const me = await device();
   return (
-    <main className="mx-auto max-w-3xl space-y-5 pb-12">
-      <h1>{t.profile}</h1>
-      <Devices me={me} t={t} />
-      {me && <MyTrips profileId={me.profileId} t={t} />}
-      <Link href="/" className="primary">
-        {t.start}
-      </Link>
-    </main>
+    <AppShell t={t} page="profile">
+      <div className="space-y-5">
+        <h1>{t.profile}</h1>
+        <Devices me={me} t={t} />
+        <MyTrips profileId={me?.profileId} t={t} code={code} />
+      </div>
+    </AppShell>
   );
 }
 

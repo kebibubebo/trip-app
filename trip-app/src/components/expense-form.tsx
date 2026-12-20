@@ -1,7 +1,8 @@
 "use client";
+import { FormSheet } from "./ui/form-sheet";
 
-import { useState, useRef, type FormEvent } from "react";
-import { Plus } from "lucide-react";
+import { useState, type FormEvent } from "react";
+
 import { saveExpense } from "@/app/expenses";
 import { decimal, minorUnits } from "@/lib/domain/bookings";
 import {
@@ -70,7 +71,6 @@ export function ExpenseForm({
   );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const details = useRef<HTMLDetailsElement>(null);
   const linked = !!item?.booking_id;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +96,7 @@ export function ExpenseForm({
         setShowExtras(false);
         setSelected(new Set(members.map((m) => m.id)));
       }
-      if (details.current) details.current.open = false;
+      form.closest("dialog")?.close();
     } catch {
       setError(t.failed);
     } finally {
@@ -104,18 +104,13 @@ export function ExpenseForm({
     }
   }
   return (
-    <details ref={details} className="rounded-2xl bg-white">
-      <summary
-        className={
-          item
-            ? "cursor-pointer py-2 font-semibold text-teal-800"
-            : "primary cursor-pointer"
-        }
-      >
-        {!item && <Plus size={18} />}
-        {item ? (linked ? t.editSplit : t.edit) : t.addExpense}
-      </summary>
-      <form method="post" onSubmit={submit} className={item ? "pt-2" : "p-5"}>
+    <FormSheet
+      title={item ? (linked ? t.editSplit : t.edit) : t.addExpense}
+      mode={item ? "edit" : "add"}
+      closeLabel={t.close}
+      pending={pending}
+    >
+      <form method="post" onSubmit={submit}>
         <fieldset
           disabled={pending}
           className="grid min-w-0 gap-4 sm:grid-cols-2"
@@ -178,7 +173,7 @@ export function ExpenseForm({
               rows={3}
               maxLength={1000}
               defaultValue={item?.memo ?? ""}
-              className="mt-2 block w-full resize-y rounded-xl border border-slate-300 bg-white p-3 font-normal"
+              className="mt-2 block w-full resize-y rounded-2xl border border-border bg-white p-3 font-normal"
             />
           </label>
           <fieldset className="min-w-0 sm:col-span-2">
@@ -186,12 +181,12 @@ export function ExpenseForm({
               {t.participants} · {selected.size}
             </legend>
             {equal && (
-              <div className="mt-3 rounded-xl bg-teal-50 p-3">
+              <div className="mt-3 rounded-xl bg-accent p-3">
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={showExtras}
-                    className="size-5 shrink-0 accent-teal-700"
+                    className="size-5 shrink-0 accent-accent-foreground"
                     onChange={(e) => setShowExtras(e.target.checked)}
                   />
                   {t.extraToggle}
@@ -215,13 +210,13 @@ export function ExpenseForm({
               return (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-3 border-b border-slate-100 py-2"
+                  className="flex items-center justify-between gap-3 border-b border-border py-2"
                 >
                   <label className="flex flex-1 items-center gap-2 py-2">
                     <input
                       type="checkbox"
                       name="participant"
-                      className="size-5 shrink-0 accent-teal-700"
+                      className="size-5 shrink-0 accent-accent-foreground"
                       value={m.id}
                       checked={checked}
                       onChange={(e) => {
@@ -234,7 +229,7 @@ export function ExpenseForm({
                     <span>
                       {m.name}
                       {equal && checked && preview.has(m.id) && (
-                        <small className="block font-semibold text-teal-800">
+                        <small className="block font-semibold text-accent-foreground">
                           {t.share} {preview.get(m.id)} {currency}
                         </small>
                       )}
@@ -304,6 +299,6 @@ export function ExpenseForm({
           )}
         </fieldset>
       </form>
-    </details>
+    </FormSheet>
   );
 }

@@ -5,14 +5,13 @@ import { Bookings } from "@/components/bookings";
 import { TripUpdates } from "@/components/trip-updates";
 import { Itinerary } from "@/components/itinerary";
 
-import { CalendarDays, Tickets, ListChecks, Wallet } from "lucide-react";
+import { CalendarDays } from "lucide-react";
+import { AppShell, sections } from "@/components/app-shell";
+import { Badge } from "@/components/ui/badge";
 import { principal, ProfileSetupRequired } from "@/lib/auth/principal";
 import { language } from "@/lib/i18n";
 import Link from "next/link";
 import { Onboarding, Travelers } from "@/components/onboarding";
-
-const sections = ["itinerary", "bookings", "checklist", "expenses"];
-const symbols = [CalendarDays, Tickets, ListChecks, Wallet];
 
 export default async function Trip({
   params,
@@ -28,8 +27,8 @@ export default async function Trip({
     return <main className="card mx-auto max-w-lg">{t.profileSetup}</main>;
   const { trip, memberId, invite, session, owner, members } = result;
   const heading = (
-    <>
-      <h1 className="max-md:mt-0 max-md:text-2xl">
+    <div className="trip-heading">
+      <h1>
         {memberId ? (
           <TranslatableText
             t={t}
@@ -42,10 +41,12 @@ export default async function Trip({
           trip.title
         )}
       </h1>
-      <p>
-        {trip.start_date} – {trip.end_date} · {trip.base_currency}
-      </p>
-    </>
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <CalendarDays size={16} aria-hidden />
+        {trip.start_date} – {trip.end_date}
+        <Badge>{trip.base_currency}</Badge>
+      </div>
+    </div>
   );
   if (!memberId) {
     const available = members.filter(
@@ -58,7 +59,7 @@ export default async function Trip({
         {!session && (
           <Link
             href="/profile"
-            className="block font-bold text-teal-800 underline"
+            className="block font-bold text-accent-foreground underline"
           >
             {t.connect}
           </Link>
@@ -80,32 +81,11 @@ export default async function Trip({
     sections.findIndex((s) => s === tab),
   );
   return (
-    <main className="mx-auto grid max-w-6xl gap-6 pb-28 md:grid-cols-[16rem_minmax(0,1fr)]">
-      {result.updates && <TripUpdates {...result.updates} />}
-      <aside className="min-w-0">
-        {heading}
-        <nav
-          aria-label={t.tripNavigation}
-          className="fixed inset-x-0 bottom-0 z-10 flex bg-white p-2 shadow-lg md:static md:mt-6 md:grid md:rounded-2xl md:shadow-none"
-        >
-          {symbols.map((Icon, i) => (
-            <Link
-              key={i}
-              href={"?tab=" + sections[i]}
-              aria-current={active === i ? "page" : undefined}
-              className="flex min-w-0 flex-1 flex-col items-center gap-2 rounded-xl py-3 text-xs aria-[current]:bg-teal-900 aria-[current]:text-white md:flex-row md:px-4 md:text-base"
-            >
-              <Icon size={20} />
-              {t.tabs[i]}
-            </Link>
-          ))}
-        </nav>
-        <Link
-          className="mt-4 block text-sm font-bold text-teal-800 underline"
-          href="/profile"
-        >
-          {t.profile}
-        </Link>
+    <AppShell
+      t={t}
+      page={active}
+      heading={heading}
+      sidebar={
         <Travelers
           title={trip.title}
           access={key}
@@ -115,7 +95,9 @@ export default async function Trip({
           owner={owner}
           path={"/t/" + invite}
         />
-      </aside>
+      }
+    >
+      {result.updates && <TripUpdates {...result.updates} />}
       {active === 0 ? (
         <Itinerary
           key={typeof date === "string" ? date : trip.start_date}
@@ -145,6 +127,6 @@ export default async function Trip({
           t={t}
         />
       )}
-    </main>
+    </AppShell>
   );
 }

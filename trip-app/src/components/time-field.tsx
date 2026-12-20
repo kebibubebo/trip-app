@@ -40,7 +40,7 @@ export function TimeField({
           type="button"
           aria-label={label}
           popoverTarget={id + "-times"}
-          className="absolute inset-y-0 right-0 px-4 text-teal-800"
+          className="absolute inset-y-0 right-0 px-4 text-accent-foreground"
         >
           <Clock size={19} />
         </button>
@@ -50,7 +50,7 @@ export function TimeField({
         ref={popup}
         popover="auto"
         onToggle={(e) => setOpen(e.currentTarget.matches(":popover-open"))}
-        className="fixed inset-0 m-auto max-h-[65dvh] w-[min(22rem,90vw)] overflow-auto rounded-2xl bg-white p-3 shadow-xl backdrop:bg-black/20"
+        className="fixed inset-0 m-auto max-h-[65dvh] w-[min(22rem,90vw)] overflow-auto rounded-3xl border border-border bg-card p-3 shadow-xl backdrop:bg-foreground/25"
       >
         {open && (
           <>
@@ -65,7 +65,7 @@ export function TimeField({
                   <button
                     key={time}
                     type="button"
-                    className="rounded-lg bg-teal-50 py-3 text-sm hover:bg-teal-800 hover:text-white"
+                    className="rounded-lg bg-accent py-3 text-sm hover:bg-accent-foreground hover:text-white"
                     onClick={() => {
                       if (input.current) input.current.value = time;
                       popup.current?.hidePopover();

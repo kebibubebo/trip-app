@@ -1,3 +1,4 @@
+import { EmptyState } from "./ui/empty-state";
 import { Backpack, ListChecks } from "lucide-react";
 import { database } from "@/lib/supabase/server";
 import {
@@ -58,11 +59,7 @@ export async function Checklist({
           return (
             <section
               key={kind}
-              className={
-                packing
-                  ? "rounded-3xl bg-amber-50 p-4"
-                  : "rounded-3xl bg-teal-100/60 p-4"
-              }
+              className={packing ? "panel bg-butter" : "panel"}
             >
               <h3 className="mb-2 flex items-center gap-2 font-bold">
                 {packing ? <Backpack /> : <ListChecks />}
@@ -76,25 +73,30 @@ export async function Checklist({
                 aria-label={label}
                 value={done}
                 max={rows.length || 1}
-                className="my-4 block h-2 w-full overflow-hidden rounded-full accent-teal-700"
+                className="my-4 block h-2 w-full overflow-hidden rounded-full accent-accent-foreground"
               />
-              <ChecklistRow
-                {...common}
-                template={
-                  packing &&
-                  packingKeys.some(
-                    (key) => !rows.some((row) => row.template_key === key),
-                  )
-                }
-              />
-              <ul className="mt-3 space-y-2">
+              <EmptyState
+                empty={!rows.length}
+                emoji={packing ? "🎒" : "📝"}
+                message={packing ? t.emptyPacking : t.emptyTodo}
+              >
+                <ChecklistRow
+                  {...common}
+                  template={
+                    packing &&
+                    packingKeys.some(
+                      (key) => !rows.some((row) => row.template_key === key),
+                    )
+                  }
+                />
+              </EmptyState>
+              <ul className="mt-4 space-y-4">
                 {rows.map((item) => (
                   <li key={item.id}>
                     <ChecklistRow {...common} item={item} />
                   </li>
                 ))}
               </ul>
-              {!rows.length && <p className="py-6 text-center">{t.empty}</p>}
             </section>
           );
         })}

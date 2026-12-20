@@ -1,4 +1,5 @@
 "use client";
+import { FormSheet } from "@/components/ui/form-sheet";
 import { useState } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import {
@@ -35,7 +36,7 @@ export function ProfileControls({
     }
   }
   const display = (value: string) => (
-    <code className="block select-all break-all rounded-lg bg-teal-50 p-4 text-lg font-bold">
+    <code className="block select-all break-all rounded-lg bg-accent p-4 text-lg font-bold">
       {value.match(/.{1,4}/g)?.join("-")}
     </code>
   );
@@ -50,7 +51,7 @@ export function ProfileControls({
           {devices.map((d) => (
             <div
               key={d.id}
-              className="flex flex-wrap items-center justify-between gap-2 border-b border-teal-100 pb-3"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3"
             >
               <div>
                 <strong>{d.label}</strong> {current === d.id && t.thisDevice}
@@ -71,8 +72,13 @@ export function ProfileControls({
               </button>
             </div>
           ))}
-          <details>
-            <summary className="font-bold">{t.approve}</summary>
+          <FormSheet
+            title={t.approve}
+            closeLabel={t.close}
+            pending={pending}
+            mode="action"
+            onOpen={() => setMessage("")}
+          >
             <p className="mt-3">{t.pairWarn}</p>
             <form
               method="post"
@@ -83,7 +89,10 @@ export function ProfileControls({
                 if (confirm(t.pairWarn))
                   void run(async () => {
                     const ok = await approvePair(code);
-                    if (ok) form.reset();
+                    if (ok) {
+                      form.reset();
+                      form.closest("dialog")?.close();
+                    }
                     return ok;
                   }, t.approved);
               }}
@@ -98,7 +107,8 @@ export function ProfileControls({
               />
               <button className="primary mt-3">{t.approve}</button>
             </form>
-          </details>
+            {message && <p role="status">{message}</p>}
+          </FormSheet>
           <p>{t.keyHint}</p>
           <button
             className="primary"
@@ -147,18 +157,28 @@ export function ProfileControls({
               </button>
             </>
           )}
-          <details>
-            <summary className="font-bold">{t.recover}</summary>
+          <FormSheet
+            title={t.recover}
+            closeLabel={t.close}
+            pending={pending}
+            mode="action"
+            onOpen={() => setMessage("")}
+          >
             <p className="mt-3">{t.recoverHint}</p>
             <form
               method="post"
               onSubmit={(e) => {
                 e.preventDefault();
-                const value = String(new FormData(e.currentTarget).get("key"));
+                const form = e.currentTarget;
+                const value = String(new FormData(form).get("key"));
                 if (confirm(t.recoverHint))
                   void run(async () => {
                     const next = await recover(value);
-                    if (next) setBackup(next);
+                    if (next) {
+                      setBackup(next);
+                      form.reset();
+                      form.closest("dialog")?.close();
+                    }
                     return !!next;
                   });
               }}
@@ -174,7 +194,8 @@ export function ProfileControls({
               />
               <button className="primary mt-3">{t.recover}</button>
             </form>
-          </details>
+            {message && <p role="status">{message}</p>}
+          </FormSheet>
         </>
       )}
       {backup && current && (

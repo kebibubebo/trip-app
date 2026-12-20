@@ -76,14 +76,14 @@ function Translation({ access, id, source, text, t, children }: Props) {
         aria-expanded={open}
         disabled={loading}
         title={t.translationHint}
-        className="ml-1 inline-flex items-center gap-1 rounded-lg px-2 py-1 align-middle text-xs font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-60"
+        className="ml-1 inline-flex items-center gap-1 rounded-lg px-2 py-1 align-middle text-xs font-medium text-accent-foreground hover:bg-accent disabled:opacity-60"
       >
         <Languages size={14} />
         {loading ? t.translating : open ? t.hideTranslation : t.translate}
       </button>
       {open && (
         <span
-          className="mt-1 block whitespace-pre-wrap rounded-lg bg-teal-50 p-3 text-sm font-normal text-teal-950"
+          className="mt-1 block whitespace-pre-wrap rounded-lg bg-accent p-3 text-sm font-normal text-foreground"
           role="status"
         >
           {translation}

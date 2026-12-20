@@ -1,8 +1,9 @@
 "use client";
+import { FormSheet } from "./ui/form-sheet";
 import { TranslatableText } from "./translatable-text";
 
-import { useState, useRef, type FormEvent } from "react";
-import { ChevronUp, ChevronDown, Plus } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import { changeItinerary } from "@/app/itinerary";
 import type { Dictionary } from "@/lib/i18n";
 import { MemberAvatar } from "./member-avatar";
@@ -44,8 +45,7 @@ export function PlanForm({
   author,
 }: Props) {
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const details = useRef<HTMLDetailsElement>(null);
+  const [failed, setFailed] = useState<"inline" | "sheet" | null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -57,13 +57,15 @@ export function PlanForm({
     data.set("day", wish ? "wish" : date);
     if (item) data.set("id", item.id);
     setPending(true);
-    setFailed(false);
+    setFailed(null);
+    const sheet = form.closest("dialog");
+    const errorTarget = sheet ? "sheet" : "inline";
     try {
-      if (!(await changeItinerary(access, data))) return setFailed(true);
+      if (!(await changeItinerary(access, data))) return setFailed(errorTarget);
       if (!item) form.reset();
-      if (details.current) details.current.open = false;
+      sheet?.close();
     } catch {
-      setFailed(true);
+      setFailed(errorTarget);
     } finally {
       setPending(false);
     }
@@ -72,18 +74,21 @@ export function PlanForm({
     <form
       method="post"
       onSubmit={submit}
-      className="mt-3 grid gap-2"
+      className="grid gap-4 sm:grid-cols-2"
       key={JSON.stringify([item?.title, item?.start_time, item?.description])}
     >
-      <Input
-        name="title"
-        required
-        pattern=".*\S.*"
-        maxLength={120}
-        placeholder={t.planTitle}
-        aria-label={t.planTitle}
-        defaultValue={item?.title}
-      />
+      <label>
+        {t.planTitle}
+        <Input
+          name="title"
+          required
+          pattern=".*\S.*"
+          maxLength={120}
+          placeholder={t.planTitle}
+          aria-label={t.planTitle}
+          defaultValue={item?.title}
+        />
+      </label>
       <TimeField
         name="time"
         label={t.time}
@@ -96,10 +101,14 @@ export function PlanForm({
           rows={3}
           maxLength={1000}
           defaultValue={item?.description ?? ""}
-          className="mt-2 block w-full resize-y rounded-xl border border-slate-300 bg-white p-3 font-normal"
+          className="mt-2 block w-full resize-y rounded-2xl border border-border bg-white p-3 font-normal"
         />
       </label>
-      <button className="primary" name="action" value={item ? "edit" : "add"}>
+      <button
+        className="primary sm:col-span-2"
+        name="action"
+        value={item ? "edit" : "add"}
+      >
         {t.save}
       </button>
     </form>
@@ -107,14 +116,14 @@ export function PlanForm({
   return (
     <fieldset
       disabled={pending}
-      className="min-w-0 rounded-2xl bg-white p-4 text-sm disabled:opacity-60"
+      className="min-w-0 text-sm disabled:opacity-60"
     >
       {item && (
         <>
           <div className="flex items-start justify-between gap-2">
             <div>
               {item.start_time && (
-                <time className="block font-bold text-teal-700">
+                <time className="block font-bold text-accent-foreground">
                   {item.start_time.slice(0, 5)}
                 </time>
               )}
@@ -171,34 +180,25 @@ export function PlanForm({
           )}
           <form method="post" onSubmit={submit}>
             <input type="hidden" name="target" value={wish ? date : "wish"} />
-            <button
-              className="mb-2 rounded-lg bg-teal-50 px-3 py-2 font-semibold text-teal-800"
-              name="action"
-              value="move"
-            >
+            <button className="secondary" name="action" value="move">
               {wish ? t.toDay : t.toWish}
             </button>
           </form>
         </>
       )}
-      <details ref={details}>
-        <summary className="cursor-pointer font-semibold">
-          {item ? (
-            t.edit
-          ) : (
-            <>
-              <Plus className="inline" size={16} />
-              {wish ? t.addWish : t.addPlan}
-            </>
-          )}
-        </summary>
+      <FormSheet
+        title={item ? t.edit : wish ? t.addWish : t.addPlan}
+        mode={item ? "edit" : "add"}
+        closeLabel={t.close}
+        pending={pending}
+      >
         {edit}
         {item && (
           <>
             <form
               method="post"
               onSubmit={submit}
-              className="mt-4 grid gap-2 border-t border-slate-200 pt-3"
+              className="mt-4 grid gap-2 border-t border-border pt-3"
             >
               <TripDate
                 name="target"
@@ -209,11 +209,7 @@ export function PlanForm({
                 required
                 key={date}
               />
-              <button
-                className="rounded-xl border p-2"
-                name="action"
-                value="move"
-              >
+              <button className="secondary" name="action" value="move">
                 {t.go}
               </button>
             </form>
@@ -228,8 +224,9 @@ export function PlanForm({
             </form>
           </>
         )}
-      </details>
-      {failed && <p role="alert">{t.failed}</p>}
+        {failed === "sheet" && <p role="alert">{t.failed}</p>}
+      </FormSheet>
+      {failed === "inline" && <p role="alert">{t.failed}</p>}
     </fieldset>
   );
 }

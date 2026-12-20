@@ -1,3 +1,4 @@
+import { EmptyState } from "./ui/empty-state";
 import { TripDate } from "./trip-date";
 import Link from "next/link";
 import Form from "next/form";
@@ -112,7 +113,7 @@ export async function Itinerary({
               aria-current={i === index ? "date" : undefined}
               className={
                 (Math.abs(i - index) > 1 ? "hidden sm:block " : "") +
-                "flex-1 whitespace-nowrap rounded-2xl bg-white px-3 py-3 text-center text-sm aria-[current]:bg-teal-900 aria-[current]:text-white"
+                "flex-1 whitespace-nowrap rounded-2xl bg-white px-3 py-3 text-center text-sm aria-[current]:bg-accent-foreground aria-[current]:text-white"
               }
             >
               <strong className="block">
@@ -133,11 +134,7 @@ export async function Itinerary({
           return (
             <section
               key={day ?? "wish"}
-              className={
-                wish
-                  ? "rounded-3xl bg-amber-50 p-4"
-                  : "rounded-3xl bg-teal-100/50 p-4"
-              }
+              className={wish ? "panel bg-butter" : "panel"}
             >
               <h3 className="mb-4 flex items-center gap-2 font-bold">
                 {wish ? <Bookmark size={18} /> : <CalendarDays size={18} />}
@@ -147,17 +144,18 @@ export async function Itinerary({
                 </span>
               </h3>
               {!wish && <BookingLinks rows={bookings} t={t} />}
-              <PlanForm {...common} />
-              {!list.length && (
-                <p className="py-8 text-center">
-                  {wish ? t.emptyWish : t.emptyDay}
-                </p>
-              )}
-              <ol className="mt-3 space-y-3 border-l-2 border-black/10 pl-3">
+              <EmptyState
+                empty={!list.length}
+                emoji={wish ? "💫" : "🗺️"}
+                message={wish ? t.emptyWish : t.emptyDay}
+              >
+                <PlanForm {...common} />
+              </EmptyState>
+              <ol className="mt-4 space-y-4 border-l-2 border-border pl-3">
                 {list.map((item, i) => (
                   <li
                     key={item.id}
-                    className="relative before:absolute before:top-6 before:-left-[18px] before:size-2.5 before:rounded-full before:bg-teal-700"
+                    className="relative before:absolute before:top-6 before:-left-[18px] before:size-2.5 before:rounded-full before:bg-accent-foreground"
                   >
                     <PlanForm
                       {...common}

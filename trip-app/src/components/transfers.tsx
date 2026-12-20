@@ -41,20 +41,27 @@ export function Transfers({
       <h2 aria-live="polite">
         {plan.optimal ? t.settlement : t.provisional} · {plan.transfers.length}
       </h2>
-      {!plan.transfers.length && <p>{t.balanced}</p>}
+      {!plan.transfers.length && (
+        <p className="flex items-center gap-3 rounded-2xl bg-butter p-4">
+          <span aria-hidden className="rounded-full bg-white p-2">
+            🎉
+          </span>
+          {t.balanced}
+        </p>
+      )}
       {plan.transfers.map(({ from, to, amount }, i) => (
         <div
           key={i}
-          className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3 text-sm"
+          className="flex flex-wrap items-center gap-2 border-b border-border pb-3 text-sm"
         >
           {people[from]}
           <ArrowRight
             aria-label={t.sends}
-            className="text-teal-700"
+            className="text-accent-foreground"
             size={18}
           />
           {people[to]}
-          <strong className="ml-auto text-teal-800">
+          <strong className="ml-auto text-accent-foreground">
             {decimal(amount.toString(), places)} {currency}
           </strong>
         </div>

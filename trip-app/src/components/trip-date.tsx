@@ -58,7 +58,7 @@ export function TripDate({
           type="button"
           aria-label={label}
           popoverTarget={id + "-calendar"}
-          className="absolute inset-y-0 right-0 px-3 text-teal-800"
+          className="absolute inset-y-0 right-0 px-3 text-accent-foreground"
         >
           <CalendarDays size={18} />
         </button>
@@ -67,7 +67,7 @@ export function TripDate({
         ref={popup}
         popover="auto"
         id={id + "-calendar"}
-        className="fixed inset-0 m-auto w-[min(23rem,94vw)] rounded-2xl bg-white p-3 shadow-xl backdrop:bg-black/20"
+        className="fixed inset-0 m-auto w-[min(23rem,94vw)] rounded-3xl border border-border bg-card p-3 shadow-xl backdrop:bg-foreground/25"
         onToggle={(e) => {
           setSelected(input.current?.value);
           const value = input.current?.value || min;
@@ -103,7 +103,7 @@ export function TripDate({
             </div>
             <div className="grid grid-cols-7 text-center">
               {Array.from({ length: 7 }, (_, day) => (
-                <span key={day} className="pb-2 text-sm text-slate-500">
+                <span key={day} className="pb-2 text-sm text-muted-foreground">
                   {new Date(Date.UTC(2023, 0, day + 1)).toLocaleDateString(
                     document.documentElement.lang,
                     { weekday: "short", timeZone: "UTC" },
@@ -118,7 +118,7 @@ export function TripDate({
                     type="button"
                     aria-label={date}
                     disabled={date < min || date > max}
-                    className="rounded-lg py-3 text-sm enabled:hover:bg-teal-100 disabled:opacity-25 aria-pressed:bg-teal-800 aria-pressed:text-white"
+                    className="rounded-lg py-3 text-sm enabled:hover:bg-muted disabled:opacity-25 aria-pressed:bg-accent-foreground aria-pressed:text-white"
                     style={
                       index === 0
                         ? { gridColumnStart: first.getUTCDay() + 1 }

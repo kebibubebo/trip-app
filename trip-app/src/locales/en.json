@@ -21,7 +21,6 @@
   "copied": "Copied",
   "add": "Reserve profile",
   "people": "Travelers",
-  "empty": "No entries yet.",
   "tabs": [
     "Itinerary",
     "Bookings",
@@ -44,8 +43,8 @@
   "down": "Move down",
   "loadError": "Could not load plans. Please try again.",
   "dayLabel": "Day",
-  "emptyDay": "Add your first plan for this day.",
-  "emptyWish": "Save ideas for later.",
+  "emptyDay": "Where to first? Add a plan for this day.",
+  "emptyWish": "Save places you’d love to visit and move them to a day later.",
   "go": "Go",
   "addBooking": "Add booking",
   "kind": "Booking type",
@@ -212,5 +211,13 @@
     "meetingPoint": "Meeting point",
     "provider": "Operator",
     "venue": "Venue"
-  }
+  },
+  "close": "Close",
+  "emptyTrips": "Start your first trip and invite your travel buddies with a link.",
+  "emptyBookings": "Keep flight tickets and hotel bookings together here.",
+  "emptyExpenses": "Log your first shared expense and we’ll work out the split.",
+  "emptyTodo": "Make a list of things to do together before you go.",
+  "emptyPacking": "Start with one thing you don’t want to forget.",
+  "bookingInfo": "Details, links and notes",
+  "paymentInfo": "Payment"
 }

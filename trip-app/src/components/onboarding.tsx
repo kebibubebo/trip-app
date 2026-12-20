@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSheet } from "./ui/form-sheet";
 import { Input } from "@/components/ui/input";
 import { useActionState, useState, type FormEvent } from "react";
 import {
@@ -15,7 +16,7 @@ import { icons, colors, MemberAvatar } from "./member-avatar";
 function Invite({ path, t }: { path: string; t: Dictionary }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="my-5 grid gap-2 rounded-xl bg-teal-50 p-4">
+    <div className="my-5 grid gap-2 rounded-xl bg-accent p-4">
       <p>{t.shareHint}</p>
       <button
         className="primary"
@@ -87,61 +88,72 @@ export function Onboarding({
     void connect(form);
   }
   return (
-    <form method="post" onSubmit={submit}>
-      <fieldset className="grid min-w-0 gap-5" disabled={pending}>
-        {legacy && (
-          <button
-            className="rounded-xl bg-teal-50 p-3 font-semibold text-teal-900"
-            type="button"
-            onClick={() => {
-              const form = new FormData();
-              form.set("mode", "legacy");
-              try {
-                const token = localStorage.getItem(storageKey);
-                if (token) form.set("legacy", token);
-              } catch {}
-              void connect(form);
-            }}
-          >
-            {t.importLegacy}
+    <FormSheet
+      title={t.join}
+      closeLabel={t.close}
+      pending={pending}
+      mode="action"
+    >
+      <form method="post" onSubmit={submit}>
+        <fieldset className="grid min-w-0 gap-5" disabled={pending}>
+          {legacy && (
+            <button
+              className="rounded-xl bg-accent p-3 font-semibold text-accent-foreground"
+              type="button"
+              onClick={() => {
+                const form = new FormData();
+                form.set("mode", "legacy");
+                try {
+                  const token = localStorage.getItem(storageKey);
+                  if (token) form.set("legacy", token);
+                } catch {}
+                void connect(form);
+              }}
+            >
+              {t.importLegacy}
+            </button>
+          )}{" "}
+          <label>
+            {t.who}
+            <select
+              name="id"
+              value={id}
+              onChange={(e) => setId(e.target.value)}
+            >
+              <option value="">{t.new}</option>
+              {available.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} · {m.avatar_icon}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!id && (
+            <label>
+              {t.name}
+              <Input required pattern=".*\S.*" maxLength={40} name="name" />
+            </label>
+          )}
+          {available.find((m) => m.id === id)?.access_state === "protected" && (
+            <label>
+              {t.reclaimCode}
+              <Input required name="code" maxLength={40} autoComplete="off" />
+            </label>
+          )}
+          <AvatarFields
+            t={t}
+            choices={choices}
+            current={current}
+            colorValue={available.find((m) => m.id === id)?.avatar_color}
+            key={id}
+          />
+          {error && <p role="alert">{error}</p>}
+          <button className="primary" disabled={!choices.length}>
+            {pending ? t.busy : t.join}
           </button>
-        )}{" "}
-        <label>
-          {t.who}
-          <select name="id" value={id} onChange={(e) => setId(e.target.value)}>
-            <option value="">{t.new}</option>
-            {available.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name} · {m.avatar_icon}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!id && (
-          <label>
-            {t.name}
-            <Input required pattern=".*\S.*" maxLength={40} name="name" />
-          </label>
-        )}
-        {available.find((m) => m.id === id)?.access_state === "protected" && (
-          <label>
-            {t.reclaimCode}
-            <Input required name="code" maxLength={40} autoComplete="off" />
-          </label>
-        )}
-        <AvatarFields
-          t={t}
-          choices={choices}
-          current={current}
-          colorValue={available.find((m) => m.id === id)?.avatar_color}
-          key={id}
-        />
-        {error && <p role="alert">{error}</p>}
-        <button className="primary" disabled={!choices.length}>
-          {pending ? t.busy : t.join}
-        </button>
-      </fieldset>
-    </form>
+        </fieldset>
+      </form>
+    </FormSheet>
   );
 }
 
@@ -249,8 +261,7 @@ export function Travelers({
       const failure = await action(access, new FormData(form));
       if (failure) return setError(t[failure]);
       form.reset();
-      const panel = form.closest("details");
-      if (panel) panel.open = false;
+      form.closest("dialog")?.close();
     } catch {
       setError(t.saveFailed);
     } finally {
@@ -269,7 +280,10 @@ export function Travelers({
         {t.group} · {members.length}
         <span aria-hidden>{open ? "−" : "+"}</span>
       </button>
-      <div id="travelers" className={open ? "" : "max-md:hidden"}>
+      <div
+        id="travelers"
+        className={open ? "grid gap-4" : "hidden gap-4 md:grid"}
+      >
         <Invite path={path} t={t} />
         <h2 className="mt-5 hidden md:block">
           {t.people} · {members.length}
@@ -280,7 +294,7 @@ export function Travelers({
               <MemberAvatar icon={m.avatar_icon} color={m.avatar_color} />
               {m.name}
               {m.is_owner && (
-                <small className="font-bold text-teal-800">
+                <small className="font-bold text-accent-foreground">
                   {t.ownerLabel}
                 </small>
               )}
@@ -296,11 +310,14 @@ export function Travelers({
           />
         )}
         {current && (
-          <details className="my-4 rounded-xl bg-white p-3">
-            <summary className="text-sm font-semibold">
-              {t.changeAnimal}
-            </summary>
-            <form method="post" onSubmit={submit} className="mt-3 grid gap-2">
+          <FormSheet
+            mode="edit"
+            title={t.changeAnimal}
+            pending={pending}
+            closeLabel={t.close}
+            onOpen={() => setError("")}
+          >
+            <form method="post" onSubmit={submit} className="grid gap-4">
               <AnimalPicker
                 t={t}
                 choices={[current, ...free]}
@@ -310,40 +327,48 @@ export function Travelers({
                 {pending ? t.busy : t.save}
               </button>
             </form>
-          </details>
+            {error && <p role="alert">{error}</p>}
+          </FormSheet>
         )}
-        {error && <p role="alert">{error}</p>}
         {owner && !free.length && <p>{t.iconsFull}</p>}
         {owner && free.length > 0 && (
-          <form method="post" onSubmit={submit} className="grid gap-2">
-            <Input
-              required
-              pattern=".*\S.*"
-              name="name"
-              maxLength={40}
-              aria-label={t.name}
-              placeholder={t.name}
-              disabled={pending}
-            />
-            <label>
-              {t.icon}
-              <select
-                key={free.join("")}
-                name="avatar_icon"
+          <FormSheet
+            title={t.add}
+            pending={pending}
+            closeLabel={t.close}
+            onOpen={() => setError("")}
+          >
+            <form method="post" onSubmit={submit} className="grid gap-4">
+              <Input
+                required
+                pattern=".*\S.*"
+                name="name"
+                maxLength={40}
+                aria-label={t.name}
+                placeholder={t.name}
                 disabled={pending}
-                className="text-xl"
-              >
-                {free.map((icon) => (
-                  <option key={icon} value={icon}>
-                    {icon}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="primary" disabled={pending}>
-              {pending ? t.busy : t.add}
-            </button>
-          </form>
+              />
+              <label>
+                {t.icon}
+                <select
+                  key={free.join("")}
+                  name="avatar_icon"
+                  disabled={pending}
+                  className="text-xl"
+                >
+                  {free.map((icon) => (
+                    <option key={icon} value={icon}>
+                      {icon}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className="primary" disabled={pending}>
+                {pending ? t.busy : t.add}
+              </button>
+            </form>
+            {error && <p role="alert">{error}</p>}
+          </FormSheet>
         )}
         {owner && <DeleteTrip access={access} title={title} t={t} />}
       </div>

@@ -1,7 +1,8 @@
 "use client";
+import { FormSheet } from "./ui/form-sheet";
 
-import { useRef, useState, type FormEvent } from "react";
-import { Copy, Check, Plus } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Copy, Check } from "lucide-react";
 import { saveBooking } from "@/app/bookings";
 import {
   kinds,
@@ -27,7 +28,7 @@ export function CopyReference({
   const [done, setDone] = useState(false);
   return (
     <button
-      className="flex max-w-full flex-wrap items-center gap-2 rounded-xl bg-slate-100 p-3 text-sm"
+      className="flex max-w-full flex-wrap items-center gap-2 rounded-xl bg-background p-3 text-sm"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
@@ -64,7 +65,6 @@ export function BookingForm({
   item?: Booking;
 }) {
   const [kind, setKind] = useState<BookingKind>(item?.kind ?? "FLIGHT");
-  const details = useRef<HTMLDetailsElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -83,9 +83,12 @@ export function BookingForm({
       if (failure) return setError(t[failure]);
       if (!item) {
         form.reset();
+        form.querySelectorAll("details").forEach((section) => {
+          section.open = false;
+        });
         setKind("FLIGHT");
       }
-      if (details.current) details.current.open = false;
+      form.closest("dialog")?.close();
     } catch {
       setError(t.failed);
     } finally {
@@ -93,21 +96,16 @@ export function BookingForm({
     }
   }
   return (
-    <details ref={details} className="rounded-2xl bg-white">
-      <summary
-        className={
-          item
-            ? "cursor-pointer py-2 text-sm font-bold text-teal-800"
-            : "primary cursor-pointer"
-        }
-      >
-        {!item && <Plus size={18} />}
-        {item ? t.edit : t.addBooking}
-      </summary>
-      <form method="post" onSubmit={submit} className={item ? "pt-2" : "p-5"}>
+    <FormSheet
+      title={item ? t.edit : t.addBooking}
+      mode={item ? "edit" : "add"}
+      closeLabel={t.close}
+      pending={pending}
+    >
+      <form method="post" onSubmit={submit}>
         <fieldset
           disabled={pending}
-          className="grid min-w-0 gap-3 sm:grid-cols-2"
+          className="grid min-w-0 gap-4 sm:grid-cols-2"
         >
           <label>
             {t.kind}
@@ -132,16 +130,6 @@ export function BookingForm({
               defaultValue={item?.title}
             />
           </label>
-          {bookingFields[kind].map((field) => (
-            <label key={field}>
-              {t.bookingFields[field]}
-              <Input
-                name={field}
-                maxLength={160}
-                defaultValue={item?.details[field] ?? ""}
-              />
-            </label>
-          ))}
           <div className="sm:col-span-2 grid gap-3">
             {(["start", "end"] as const).map((part) => {
               const first = part === "start";
@@ -150,7 +138,7 @@ export function BookingForm({
               return (
                 <fieldset
                   key={part}
-                  className="grid min-w-0 gap-3 sm:grid-cols-2 rounded-xl bg-slate-50 p-3"
+                  className="grid min-w-0 gap-4 sm:grid-cols-2 rounded-xl bg-background p-3"
                 >
                   <legend className="px-1">
                     {label} {first ? "" : t.optional}
@@ -176,69 +164,101 @@ export function BookingForm({
               {start} – {end} · {t.localTime}
             </p>
           </div>
-          <label>
-            {t.reference}
-            <Input
-              name="reference_code"
-              maxLength={100}
-              defaultValue={item?.reference_code ?? ""}
-            />
-          </label>
-          {(["location_url", "voucher_url"] as const).map((field) => (
-            <label key={field}>
-              {t[field]}
-              <Input
-                name={field}
-                type="url"
-                maxLength={2048}
-                placeholder="https://"
-                defaultValue={item?.[field] ?? ""}
-              />
-            </label>
-          ))}
           <label className="flex items-center gap-2 py-1 sm:col-span-2">
             <input
               type="checkbox"
-              className="size-5! w-5! m-0! accent-teal-800"
+              className="size-5! w-5! m-0! accent-accent-foreground"
               name="on_itinerary"
               defaultChecked={item?.on_itinerary}
             />
             {t.linkPlan}
           </label>
-          <label className="sm:col-span-2">
-            {t.notes}
-            <textarea
-              name="notes"
-              rows={3}
-              maxLength={1000}
-              defaultValue={item?.notes ?? ""}
-              className="mt-2 block w-full resize-y rounded-xl border border-slate-300 bg-white p-3 font-normal"
-            />
-          </label>
-          <p className="sm:col-span-2">{t.paymentHint}</p>
-          <label>
-            {t.amount} ({currency})
-            <Input
-              name="amount"
-              inputMode={places ? "decimal" : "numeric"}
-              maxLength={30}
-              placeholder={decimal("0", places)}
-              defaultValue={
-                item?.amount_minor ? decimal(item.amount_minor, places) : ""
-              }
-            />
-          </label>
-          <label>
-            {t.payer}
-            <select name="paid_by" defaultValue={item?.paid_by ?? ""}>
-              <option value="">—</option>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
+          <details
+            open={!!item}
+            className="min-w-0 rounded-2xl bg-background p-4 sm:col-span-2"
+          >
+            <summary className="font-semibold">
+              {t.bookingInfo} {t.optional}
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {" "}
+              {bookingFields[kind].map((field) => (
+                <label key={field}>
+                  {t.bookingFields[field]}
+                  <Input
+                    name={field}
+                    maxLength={160}
+                    defaultValue={item?.details[field] ?? ""}
+                  />
+                </label>
               ))}
-            </select>
-          </label>
+              <label>
+                {t.reference}
+                <Input
+                  name="reference_code"
+                  maxLength={100}
+                  defaultValue={item?.reference_code ?? ""}
+                />
+              </label>
+              {(["location_url", "voucher_url"] as const).map((field) => (
+                <label key={field}>
+                  {t[field]}
+                  <Input
+                    name={field}
+                    type="url"
+                    maxLength={2048}
+                    placeholder="https://"
+                    defaultValue={item?.[field] ?? ""}
+                  />
+                </label>
+              ))}
+              <label className="sm:col-span-2">
+                {t.notes}
+                <textarea
+                  name="notes"
+                  rows={3}
+                  maxLength={1000}
+                  defaultValue={item?.notes ?? ""}
+                  className="mt-2 block w-full resize-y rounded-2xl border border-border bg-white p-3 font-normal"
+                />
+              </label>
+            </div>
+          </details>
+          <details
+            open={!!item}
+            className="min-w-0 rounded-2xl bg-background p-4 sm:col-span-2"
+          >
+            <summary className="font-semibold">
+              {t.paymentInfo} {t.optional}
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {" "}
+              <p className="sm:col-span-2">{t.paymentHint}</p>
+              <label>
+                {t.amount} ({currency})
+                <Input
+                  name="amount"
+                  inputMode={places ? "decimal" : "numeric"}
+                  maxLength={30}
+                  placeholder={decimal("0", places)}
+                  defaultValue={
+                    item?.amount_minor ? decimal(item.amount_minor, places) : ""
+                  }
+                />
+              </label>
+              <label>
+                {t.payer}
+                <select name="paid_by" defaultValue={item?.paid_by ?? ""}>
+                  <option value="">—</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>{" "}
           {error && (
             <p role="alert" className="sm:col-span-2">
               {error}
@@ -259,6 +279,6 @@ export function BookingForm({
           )}
         </fieldset>
       </form>
-    </details>
+    </FormSheet>
   );
 }
