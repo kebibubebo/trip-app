@@ -43,7 +43,8 @@ export default async function Trip({
       </h1>
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <CalendarDays size={16} aria-hidden />
-        {trip.start_date} – {trip.end_date}
+        {trip.start_date.replaceAll("-", ".")} –{" "}
+        {trip.end_date.replaceAll("-", ".")}
         <Badge>{trip.base_currency}</Badge>
       </div>
     </div>

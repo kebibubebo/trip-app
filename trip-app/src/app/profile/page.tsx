@@ -2,7 +2,7 @@ import { AppShell } from "@/components/app-shell";
 import { device } from "@/lib/auth/principal";
 import { language, type Dictionary } from "@/lib/i18n";
 import { configured, database } from "@/lib/supabase/server";
-import { ProfileControls } from "./profile-controls";
+import { ProfileBack, ProfileControls } from "./profile-controls";
 import { MyTrips } from "@/components/my-trips";
 
 export default async function ProfilePage() {
@@ -11,7 +11,7 @@ export default async function ProfilePage() {
     return <main className="card mx-auto max-w-xl">{t.offline}</main>;
   const me = await device();
   return (
-    <AppShell t={t} page="profile">
+    <AppShell t={t} page="profile" sidebar={<ProfileBack label={t.back} />}>
       <div className="space-y-5">
         <h1>{t.profile}</h1>
         <Devices me={me} t={t} />

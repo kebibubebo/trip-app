@@ -1,4 +1,6 @@
 "use client";
+import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { FormSheet } from "@/components/ui/form-sheet";
 import { useState } from "react";
 import type { Dictionary } from "@/lib/i18n";
@@ -10,6 +12,22 @@ import {
   recover,
   disconnect,
 } from "./actions";
+
+export function ProfileBack({ label }: { label: string }) {
+  const router = useRouter();
+  return (
+    <button
+      className="secondary"
+      aria-label={label}
+      title={label}
+      onClick={() =>
+        window.history.length > 1 ? router.back() : router.replace("/")
+      }
+    >
+      <ArrowLeft size={20} />
+    </button>
+  );
+}
 
 export function ProfileControls({
   current,
@@ -55,7 +73,7 @@ export function ProfileControls({
             >
               <div>
                 <strong>{d.label}</strong> {current === d.id && t.thisDevice}
-                <p>{d.created_at.slice(0, 10)}</p>
+                <p>{d.created_at.slice(0, 10).replaceAll("-", ".")}</p>
               </div>
               <button
                 className="text-sm text-red-700"

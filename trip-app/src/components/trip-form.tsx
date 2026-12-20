@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { createTrip } from "@/app/actions";
 import type { Dictionary } from "@/lib/i18n";
 import { AvatarFields } from "./onboarding";
+import { DateInput } from "./trip-date";
 import { FormSheet } from "./ui/form-sheet";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -34,8 +35,12 @@ export function TripForm({
   }
   return (
     <FormSheet title={t.start} closeLabel={t.close} pending={pending}>
-      <form method="post" onSubmit={submit} className="grid gap-3 sm:gap-4">
-        <label>
+      <form
+        method="post"
+        onSubmit={submit}
+        className="grid gap-2 sm:grid-cols-2 sm:gap-3"
+      >
+        <label className="sm:col-span-2">
           {t.title}
           <Input
             name="title"
@@ -45,12 +50,10 @@ export function TripForm({
             placeholder={t.example}
           />
         </label>
-        <div className="grid gap-3 min-[380px]:grid-cols-2">
+        <div className="grid gap-3 min-[350px]:grid-cols-2 sm:col-span-2">
           <label>
             {t.from}
-            <Input
-              type="date"
-              className="max-sm:px-2"
+            <DateInput
               name="start_date"
               required
               value={start}
@@ -63,9 +66,7 @@ export function TripForm({
           </label>
           <label>
             {t.to}
-            <Input
-              type="date"
-              className="max-sm:px-2"
+            <DateInput
               name="end_date"
               min={start}
               required
@@ -88,16 +89,24 @@ export function TripForm({
           {t.name}
           <Input name="name" required maxLength={40} pattern=".*\S.*" />
         </label>
-        <details className="min-w-0">
+        <details className="min-w-0 sm:col-span-2">
           <summary className="cursor-pointer font-semibold">
             {t.icon} · {t.color}
           </summary>
-          <AvatarFields t={t} />
+          <div className="mt-2 grid items-start gap-2 sm:grid-cols-[1fr_auto]">
+            <AvatarFields t={t} />
+          </div>
         </details>
         {!ready ? (
-          <p role="alert">{t.offline}</p>
+          <p role="alert" className="sm:col-span-2">
+            {t.offline}
+          </p>
         ) : (
-          error && <p role="alert">{error}</p>
+          error && (
+            <p role="alert" className="sm:col-span-2">
+              {error}
+            </p>
+          )
         )}
         <Button type="submit" disabled={pending || !ready}>
           {pending ? t.busy : t.create}

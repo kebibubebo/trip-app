@@ -14,6 +14,7 @@ type Props = {
     | "booking"
     | "notes"
     | "task"
+    | "taskMemo"
     | "expense"
     | "memo";
   text: string;
@@ -79,7 +80,13 @@ function Translation({ access, id, source, text, t, children }: Props) {
         className="ml-1 inline-flex items-center gap-1 rounded-lg px-2 py-1 align-middle text-xs font-medium text-accent-foreground hover:bg-accent disabled:opacity-60"
       >
         <Languages size={14} />
-        {loading ? t.translating : open ? t.hideTranslation : t.translate}
+        <span
+          className={
+            source === "task" || source === "taskMemo" ? "sr-only" : undefined
+          }
+        >
+          {loading ? t.translating : open ? t.hideTranslation : t.translate}
+        </span>
       </button>
       {open && (
         <span

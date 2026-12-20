@@ -56,10 +56,18 @@ export const colors = [
   "#E3D6FF",
 ] as const;
 
-export function MemberAvatar({ icon, color }: { icon: string; color: string }) {
+export function MemberAvatar({
+  icon,
+  color,
+  small,
+}: {
+  icon: string;
+  color: string;
+  small?: boolean;
+}) {
   return (
     <span
-      className="inline-grid size-11 place-items-center rounded-full text-xl"
+      className={`inline-grid shrink-0 place-items-center rounded-full ${small ? "size-6 text-sm" : "size-11 text-xl"}`}
       style={{ backgroundColor: color }}
     >
       {icon}

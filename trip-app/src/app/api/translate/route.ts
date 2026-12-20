@@ -11,6 +11,7 @@ const fields = {
   booking: ["bookings", "title"],
   notes: ["bookings", "notes"],
   task: ["checklist_items", "title"],
+  taskMemo: ["checklist_items", "memo"],
   expense: ["expenses", "title"],
   memo: ["expenses", "memo"],
 } as const;
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
     .select("value:" + column)
     .eq("id", id)
     .eq(table === "trips" ? "id" : "trip_id", trip.id);
-  if (source === "task")
+  if (table === "checklist_items")
     query.or(`kind.eq.SHARED_TODO,created_by.eq.${memberId}`);
   const { data, error } = await query.maybeSingle<{ value: string | null }>();
   if (error) return fail(503);

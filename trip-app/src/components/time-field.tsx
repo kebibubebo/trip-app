@@ -28,7 +28,7 @@ export function TimeField({
           id={id}
           name={name}
           defaultValue={initial}
-          placeholder="HH:mm"
+          placeholder="hh:mm"
           autoComplete="off"
           maxLength={5}
           required={required}

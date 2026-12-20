@@ -1,5 +1,10 @@
 import { it, expect } from "vitest";
-import { checklistChange, isChecked, type ChecklistItem } from "./checklist";
+import {
+  checklistChange,
+  checklistOrder,
+  isChecked,
+  type ChecklistItem,
+} from "./checklist";
 
 const id = "7e80da3a-624f-40e3-8d0d-d02f081acbb4";
 const task = {
@@ -64,4 +69,37 @@ it("handles the nullable one-to-one packing check returned by Supabase", () => {
   expect(isChecked({ ...item, kind: "SHARED_TODO", completed: true })).toBe(
     true,
   );
+});
+
+it("sorts deadlines before undated tasks and moves checked items to the bottom", () => {
+  const base: ChecklistItem = {
+    id,
+    kind: "SHARED_TODO",
+    created_by: id,
+    title: "Task",
+    template_key: null,
+    due_date: null,
+    assignee_id: null,
+    completed: false,
+    packing_checks: null,
+  };
+  const late = { ...base, due_date: "2026-12-24" };
+  const early = { ...base, due_date: "2026-12-01" };
+  const done = { ...early, completed: true };
+  const rows = [base, done, late, early];
+  expect(rows.sort(checklistOrder)).toEqual([early, late, base, done]);
+  done.completed = false;
+  expect(rows.sort(checklistOrder)).toEqual([early, done, late, base]);
+  const bag = { ...base, kind: "PACKING" as const };
+  const packed = { ...bag, packing_checks: { member_id: id } };
+  expect([packed, bag].sort(checklistOrder)).toEqual([bag, packed]);
+});
+
+it("validates shared task memos", () => {
+  expect(checklistChange.parse({ ...task, memo: "  Gate 4 " })).toMatchObject({
+    memo: "Gate 4",
+  });
+  expect(
+    checklistChange.safeParse({ ...task, memo: "x".repeat(501) }).success,
+  ).toBe(false);
 });

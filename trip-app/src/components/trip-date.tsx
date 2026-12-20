@@ -1,8 +1,32 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ComponentProps } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "./ui/input";
+
+// Keep native editing and ISO form values, and format the resting field consistently.
+export function DateInput(props: ComponentProps<"input">) {
+  const [date, setDate] = useState(props.defaultValue ?? "");
+  const value = props.value ?? date;
+  return (
+    <span className="relative block">
+      <Input
+        {...props}
+        type="date"
+        className={"peer " + (props.className ?? "")}
+        onInput={(event) => setDate(event.currentTarget.value)}
+      />
+      {!!value && !props.disabled && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-1 left-2 right-8 flex items-center bg-white pl-1 text-sm sm:text-base font-normal peer-focus:hidden"
+        >
+          {String(value).replaceAll("-", ".")}
+        </span>
+      )}
+    </span>
+  );
+}
 
 type Props = {
   label: string;
@@ -43,11 +67,10 @@ export function TripDate({
         {label}
       </label>
       <div className="relative">
-        <Input
+        <DateInput
           ref={input}
           id={id}
           className="trip-date"
-          type="date"
           name={name}
           min={min}
           max={max}
@@ -90,7 +113,7 @@ export function TripDate({
               >
                 <ChevronLeft />
               </button>
-              <strong aria-live="polite">{month}</strong>
+              <strong aria-live="polite">{month.replace("-", ".")}</strong>
               <button
                 type="button"
                 className="p-2"
@@ -129,6 +152,9 @@ export function TripDate({
                       const field = input.current;
                       if (!field) return;
                       field.value = date;
+                      field.dispatchEvent(
+                        new Event("input", { bubbles: true }),
+                      );
                       popup.current?.hidePopover();
                       if (navigate) field.form?.requestSubmit();
                     }}

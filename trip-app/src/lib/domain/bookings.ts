@@ -92,6 +92,7 @@ export function bookingInput(start: string, end: string, currency: string) {
     })
     .refine(
       (v) =>
+        (v.kind !== "CAR" || v.ends_at !== null) &&
         v.starts_at.slice(0, 10) >= start &&
         v.starts_at.slice(0, 10) <= end &&
         (!v.ends_at ||

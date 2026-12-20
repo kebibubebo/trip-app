@@ -126,7 +126,7 @@ export async function Itinerary({
           );
         })}
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         {[index, null].map((day) => {
           const wish = day === null;
           const list = items.filter((item) => item.day_index === day);
@@ -138,7 +138,7 @@ export async function Itinerary({
             >
               <h3 className="mb-4 flex items-center gap-2 font-bold">
                 {wish ? <Bookmark size={18} /> : <CalendarDays size={18} />}
-                {wish ? t.wish : date}
+                {wish ? t.wish : date.replaceAll("-", ".")}
                 <span className="ml-auto rounded-full bg-white px-3 text-sm">
                   {list.length}
                 </span>

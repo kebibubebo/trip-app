@@ -138,12 +138,22 @@ export async function Bookings({ access, t, trip, members }: Props) {
               {t.kinds[b.kind]}
               <span className="ml-auto">
                 {t.bookingStart[b.kind]} ·{" "}
-                <time>{b.starts_at.slice(0, 16).replace("T", " ")}</time>
+                <time>
+                  {b.starts_at
+                    .slice(0, 16)
+                    .replace("T", " ")
+                    .replaceAll("-", ".")}
+                </time>
               </span>
               {b.ends_at && (
                 <span>
                   {t.bookingEnd[b.kind]} ·{" "}
-                  <time>{b.ends_at.slice(0, 16).replace("T", " ")}</time>
+                  <time>
+                    {b.ends_at
+                      .slice(0, 16)
+                      .replace("T", " ")
+                      .replaceAll("-", ".")}
+                  </time>
                 </span>
               )}
             </div>

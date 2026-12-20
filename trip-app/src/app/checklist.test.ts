@@ -12,7 +12,10 @@ const { table, from } = vi.hoisted(() => ({
   },
   from: vi.fn(),
 }));
-vi.mock("@/lib/domain/checklist", async () => import("../lib/domain/checklist"));
+vi.mock(
+  "@/lib/domain/checklist",
+  async () => import("../lib/domain/checklist"),
+);
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/principal", () => ({
   principal: async () => ({ trip: { id: "trip" }, memberId: "me" }),
@@ -84,4 +87,22 @@ it("allows shared tasks to be edited by another member without a deadline", asyn
     id,
     kind: "SHARED_TODO",
   });
+});
+
+it("saves and clears a shared memo", async () => {
+  const task = {
+    kind: "SHARED_TODO",
+    action: "save",
+    title: "Task",
+    assignee_id: "",
+    id,
+  };
+  await submit({ ...task, memo: "  Lobby " });
+  expect(table.update).toHaveBeenLastCalledWith(
+    expect.objectContaining({ memo: "Lobby" }),
+  );
+  await submit({ ...task, memo: "" });
+  expect(table.update).toHaveBeenLastCalledWith(
+    expect.objectContaining({ memo: null }),
+  );
 });

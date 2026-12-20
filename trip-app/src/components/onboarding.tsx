@@ -1,5 +1,6 @@
 "use client";
 
+import { Link2, Trash2 } from "lucide-react";
 import { FormSheet } from "./ui/form-sheet";
 import { Input } from "@/components/ui/input";
 import { useActionState, useState, type FormEvent } from "react";
@@ -16,10 +17,10 @@ import { icons, colors, MemberAvatar } from "./member-avatar";
 function Invite({ path, t }: { path: string; t: Dictionary }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="my-5 grid gap-2 rounded-xl bg-accent p-4">
-      <p>{t.shareHint}</p>
+    <div className="grid gap-1 text-center">
+      <p className="text-xs">{t.shareHint}</p>
       <button
-        className="primary"
+        className="secondary min-h-10 border border-input bg-transparent text-foreground"
         onClick={async () => {
           const url = location.origin + path;
           try {
@@ -31,6 +32,7 @@ function Invite({ path, t }: { path: string; t: Dictionary }) {
           }
         }}
       >
+        <Link2 size={16} />
         {copied ? t.copied : t.invite}
       </button>
     </div>
@@ -168,10 +170,16 @@ export function AvatarFields({
   current?: string;
   colorValue?: string;
 }) {
+  const [background, setBackground] = useState(colorValue ?? colors[0]);
   return (
     <>
       {" "}
-      <AnimalPicker t={t} choices={choices} current={current} />{" "}
+      <AnimalPicker
+        t={t}
+        choices={choices}
+        current={current}
+        background={background}
+      />{" "}
       <fieldset key={colorValue}>
         <legend>{t.color}</legend>
         {colors.map((color, i) => (
@@ -181,6 +189,7 @@ export function AvatarFields({
               aria-label={t.color + " " + (i + 1)}
               name="avatar_color"
               value={color}
+              onChange={() => setBackground(color)}
               defaultChecked={color === (colorValue ?? colors[0])}
             />
             <MemberAvatar icon="" color={color} />
@@ -193,20 +202,24 @@ export function AvatarFields({
 
 function AnimalPicker({
   choices,
+  background = colors[0],
   current = "",
   t,
 }: {
+  background?: string;
   choices: string[];
   current?: string;
   t: Dictionary;
 }) {
+  const visible = choices.slice(0, 15);
+  if (current && !visible.includes(current)) visible[14] = current;
   return (
     <fieldset className="animal-grid" key={current + choices.join("")}>
       <legend>
-        {t.icon} · {choices.length}
+        {t.icon} · {visible.length}
       </legend>
       {!choices.length && <p role="alert">{t.iconsFull}</p>}
-      {choices.map((icon) => (
+      {visible.map((icon) => (
         <label key={icon} className="choice">
           <input
             type="radio"
@@ -215,7 +228,7 @@ function AnimalPicker({
             required
             defaultChecked={icon === (current || choices[0])}
           />
-          <MemberAvatar icon={icon} color="#F2F5F4" />
+          <MemberAvatar icon={icon} color={background} />
         </label>
       ))}
     </fieldset>
@@ -282,13 +295,12 @@ export function Travelers({
       </button>
       <div
         id="travelers"
-        className={open ? "grid gap-4" : "hidden gap-4 md:grid"}
+        className={open ? "grid gap-3" : "hidden gap-3 md:grid"}
       >
-        <Invite path={path} t={t} />
-        <h2 className="mt-5 hidden md:block">
+        <h2 className="mt-2 hidden text-base md:block">
           {t.people} · {members.length}
         </h2>
-        <ul className="my-3 flex flex-wrap gap-3">
+        <ul className="flex flex-wrap gap-3">
           {members.map((m) => (
             <li className="flex min-w-0 items-center gap-2" key={m.id}>
               <MemberAvatar icon={m.avatar_icon} color={m.avatar_color} />
@@ -356,7 +368,7 @@ export function Travelers({
                   disabled={pending}
                   className="text-xl"
                 >
-                  {free.map((icon) => (
+                  {free.slice(0, 15).map((icon) => (
                     <option key={icon} value={icon}>
                       {icon}
                     </option>
@@ -370,6 +382,7 @@ export function Travelers({
             {error && <p role="alert">{error}</p>}
           </FormSheet>
         )}
+        <Invite path={path} t={t} />
         {owner && <DeleteTrip access={access} title={title} t={t} />}
       </div>
     </div>
@@ -395,12 +408,13 @@ function DeleteTrip({
   );
   return (
     <details
-      className="mt-6 border-t border-red-200 pt-4"
+      className="mt-1"
       onToggle={(event) => {
         if (!event.currentTarget.open) setValue("");
       }}
     >
-      <summary className="cursor-pointer text-sm font-bold text-red-800">
+      <summary className="flex cursor-pointer items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-bold text-primary-foreground">
+        <Trash2 size={16} />
         {t.deleteTrip}
       </summary>
       <form

@@ -1,3 +1,4 @@
+import { FormSheet } from "./ui/form-sheet";
 import { EmptyState } from "./ui/empty-state";
 import Link from "next/link";
 import { TranslatableText } from "./translatable-text";
@@ -57,7 +58,7 @@ export async function Expenses({
     const m = people.get(id);
     return m ? (
       <span className="inline-flex min-w-0 items-center gap-2">
-        <MemberAvatar icon={m.avatar_icon} color={m.avatar_color} />
+        <MemberAvatar small icon={m.avatar_icon} color={m.avatar_color} />
         {m.name}
       </span>
     ) : null;
@@ -75,7 +76,7 @@ export async function Expenses({
         {t.totalExpenses}
         <strong className="block text-3xl">{money(total)}</strong>
       </div>
-      <EmptyState empty={!rows.length} emoji="👛" message={t.emptyExpenses}>
+      <EmptyState empty={!rows.length} emoji="🪙" message={t.emptyExpenses}>
         <ExpenseForm {...common} />
       </EmptyState>
       {rows.length > 0 && (
@@ -111,71 +112,97 @@ export async function Expenses({
               ))}
             </details>
           </section>
-          {rows.map((item) => (
-            <article className="card space-y-4" key={item.id}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-lg font-bold">
-                  <TranslatableText
-                    t={t}
-                    access={access}
-                    source="expense"
-                    id={item.id}
-                    text={item.title}
-                  />
-                </h3>
-                <strong>{money(BigInt(item.amount_minor))}</strong>
-              </div>
-              {item.memo && (
-                <p>
-                  <TranslatableText
-                    t={t}
-                    access={access}
-                    id={item.id}
-                    source="memo"
-                    text={item.memo}
-                  />
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                {t.payer} {person(item.paid_by)}
-                {item.booking_id && (
-                  <Link
-                    className="ml-auto font-bold text-accent-foreground"
-                    href={"?tab=bookings#b-" + item.booking_id}
-                  >
-                    {t.tabs[1]} ↗
-                  </Link>
-                )}
-              </div>
-              <details>
-                <summary className="cursor-pointer text-sm">
-                  {t.methods[item.split_method]} · {t.participants}{" "}
-                  {Object.keys(item.weights).length}
-                </summary>
-                {allocate(
-                  BigInt(item.amount_minor),
-                  item.weights,
-                  item.extras_minor,
-                ).map((s) => (
-                  <p key={s.id} className="mt-2 flex justify-between">
-                    <span>
-                      {people.get(s.id)?.name}
-                      {item.extras_minor?.[s.id] && (
-                        <small className="block text-accent-foreground">
-                          {t.extra} {money(BigInt(item.extras_minor[s.id]))}
-                        </small>
-                      )}
-                    </span>
-                    <span>{money(s.amount)}</span>
-                  </p>
-                ))}
-                <div className="mt-2 flex items-center gap-2 text-sm">
-                  {t.createdBy} {person(item.created_by)}
+          <div className="divide-y divide-gray-200 rounded-3xl bg-white px-4">
+            {rows.map((item) => (
+              <article className="expense-row" key={item.id}>
+                <h3 className="min-w-0 font-semibold">{item.title}</h3>
+                <div className="expense-payer text-sm">
+                  <span className="sr-only">{t.payer}</span>
+                  {person(item.paid_by)}
                 </div>
-              </details>
-              <ExpenseForm {...common} item={item} key={JSON.stringify(item)} />
-            </article>
-          ))}
+                <strong className="text-right tabular-nums">
+                  {money(BigInt(item.amount_minor))}
+                </strong>
+                <div className="flex">
+                  <ExpenseForm
+                    {...common}
+                    item={item}
+                    key={JSON.stringify(item)}
+                  />
+                  <FormSheet
+                    title={t.expenseDetails}
+                    closeLabel={t.close}
+                    mode="info"
+                    iconOnly
+                  >
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-lg font-bold">
+                          <TranslatableText
+                            t={t}
+                            access={access}
+                            source="expense"
+                            id={item.id}
+                            text={item.title}
+                          />
+                        </h3>
+                        <strong>{money(BigInt(item.amount_minor))}</strong>
+                      </div>
+                      {item.memo && (
+                        <p>
+                          <TranslatableText
+                            t={t}
+                            access={access}
+                            id={item.id}
+                            source="memo"
+                            text={item.memo}
+                          />
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        {t.payer} {person(item.paid_by)}
+                        {item.booking_id && (
+                          <Link
+                            className="ml-auto font-bold text-accent-foreground"
+                            href={"?tab=bookings#b-" + item.booking_id}
+                          >
+                            {t.tabs[1]} ↗
+                          </Link>
+                        )}
+                      </div>
+                      <section className="rounded-2xl bg-background p-4">
+                        <h4 className="font-bold">
+                          {t.methods[item.split_method]} · {t.participants}{" "}
+                          {Object.keys(item.weights).length}
+                        </h4>
+                        {allocate(
+                          BigInt(item.amount_minor),
+                          item.weights,
+                          item.extras_minor,
+                        ).map((s) => (
+                          <p key={s.id} className="mt-2 flex justify-between">
+                            <span>
+                              {people.get(s.id)?.name}
+                              {item.extras_minor?.[s.id] && (
+                                <small className="block text-accent-foreground">
+                                  {t.extra}{" "}
+                                  {money(BigInt(item.extras_minor[s.id]))}
+                                </small>
+                              )}
+                            </span>
+                            <span>{money(s.amount)}</span>
+                          </p>
+                        ))}
+                        <div className="mt-2 flex items-center gap-2 text-sm">
+                          {t.createdBy} {person(item.created_by)}
+                        </div>
+                      </section>
+                    </div>
+                  </FormSheet>
+                </div>
+              </article>
+            ))}
+          </div>
         </>
       )}
     </section>

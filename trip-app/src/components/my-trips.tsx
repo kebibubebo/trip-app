@@ -62,18 +62,22 @@ export async function MyTrips({
       >
         <TripForm t={t} currencies={currencies} ready={configured()} />
       </EmptyState>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3">
         {members.map((m) => (
           <Link
             key={m.trip_id}
             href={"/t/" + shareKey(m.trips.invite_key_hash)}
-            className="flex min-w-0 items-center gap-3 rounded-3xl bg-white p-5 transition-colors hover:bg-accent"
+            className="flex min-w-0 items-center gap-2 rounded-3xl bg-white p-3 sm:gap-4 sm:p-5 transition-colors hover:bg-accent"
           >
             <MemberAvatar icon={m.avatar_icon} color={m.avatar_color} />
             <div className="min-w-0 flex-1">
               <strong>{m.trips.title}</strong>
               <p className="text-sm">
-                {m.name} · {m.trips.start_date} – {m.trips.end_date}
+                {m.name} ·{" "}
+                <span className="inline-block text-xs sm:text-sm">
+                  {m.trips.start_date.replaceAll("-", ".")} –{" "}
+                  {m.trips.end_date.replaceAll("-", ".")}
+                </span>
               </p>
               {m.is_owner && (
                 <small className="font-semibold text-accent-foreground">

@@ -64,6 +64,7 @@ export function BookingForm({
   end: string;
   item?: Booking;
 }) {
+  const [revision, setRevision] = useState(0);
   const [kind, setKind] = useState<BookingKind>(item?.kind ?? "FLIGHT");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -82,10 +83,7 @@ export function BookingForm({
       const failure = await saveBooking(access, data);
       if (failure) return setError(t[failure]);
       if (!item) {
-        form.reset();
-        form.querySelectorAll("details").forEach((section) => {
-          section.open = false;
-        });
+        setRevision((n) => n + 1);
         setKind("FLIGHT");
       }
       form.closest("dialog")?.close();
@@ -97,15 +95,16 @@ export function BookingForm({
   }
   return (
     <FormSheet
+      wide
       title={item ? t.edit : t.addBooking}
       mode={item ? "edit" : "add"}
       closeLabel={t.close}
       pending={pending}
     >
-      <form method="post" onSubmit={submit}>
+      <form key={revision} method="post" onSubmit={submit}>
         <fieldset
           disabled={pending}
-          className="grid min-w-0 gap-4 sm:grid-cols-2"
+          className="grid min-w-0 gap-3 min-[380px]:grid-cols-2"
         >
           <label>
             {t.kind}
@@ -130,41 +129,39 @@ export function BookingForm({
               defaultValue={item?.title}
             />
           </label>
-          <div className="sm:col-span-2 grid gap-3">
+          <div className="col-span-full grid gap-3 lg:grid-cols-2">
             {(["start", "end"] as const).map((part) => {
               const first = part === "start";
+              const required = first || kind === "CAR";
               const value = first ? item?.starts_at : item?.ends_at;
               const label = first ? t.bookingStart[kind] : t.bookingEnd[kind];
               return (
                 <fieldset
                   key={part}
-                  className="grid min-w-0 gap-4 sm:grid-cols-2 rounded-xl bg-background p-3"
+                  className="grid min-w-0 gap-2 min-[360px]:grid-cols-2 rounded-xl bg-background p-3"
                 >
                   <legend className="px-1">
-                    {label} {first ? "" : t.optional}
+                    {label} {required ? "" : t.optional}
                   </legend>
                   <TripDate
                     name={part + "_date"}
                     label={t.dateLabel}
                     min={start}
                     max={end}
-                    required={first}
+                    required={required}
                     initial={value?.slice(0, 10)}
                   />
                   <TimeField
                     name={part + "_time"}
                     label={t.timeLabel}
-                    required={first}
+                    required={required}
                     initial={value?.slice(11, 16)}
                   />
                 </fieldset>
               );
             })}
-            <p className="text-sm">
-              {start} – {end} · {t.localTime}
-            </p>
           </div>
-          <label className="flex items-center gap-2 py-1 sm:col-span-2">
+          <label className="flex items-center gap-2 py-1 col-span-full">
             <input
               type="checkbox"
               className="size-5! w-5! m-0! accent-accent-foreground"
@@ -175,13 +172,12 @@ export function BookingForm({
           </label>
           <details
             open={!!item}
-            className="min-w-0 rounded-2xl bg-background p-4 sm:col-span-2"
+            className="min-w-0 rounded-2xl bg-accent p-3 col-span-full"
           >
             <summary className="font-semibold">
               {t.bookingInfo} {t.optional}
             </summary>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {" "}
+            <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {bookingFields[kind].map((field) => (
                 <label key={field}>
                   {t.bookingFields[field]}
@@ -212,11 +208,15 @@ export function BookingForm({
                   />
                 </label>
               ))}
-              <label className="sm:col-span-2">
+              <label
+                className={
+                  kind === "FLIGHT" || kind === "OTHER" ? "" : "sm:col-span-2"
+                }
+              >
                 {t.notes}
                 <textarea
                   name="notes"
-                  rows={3}
+                  rows={1}
                   maxLength={1000}
                   defaultValue={item?.notes ?? ""}
                   className="mt-2 block w-full resize-y rounded-2xl border border-border bg-white p-3 font-normal"
@@ -226,13 +226,12 @@ export function BookingForm({
           </details>
           <details
             open={!!item}
-            className="min-w-0 rounded-2xl bg-background p-4 sm:col-span-2"
+            className="min-w-0 rounded-2xl bg-[#eff6ea] p-3 col-span-full"
           >
             <summary className="font-semibold">
               {t.paymentInfo} {t.optional}
             </summary>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {" "}
+            <div className="mt-2 grid items-center gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <p className="sm:col-span-2">{t.paymentHint}</p>
               <label>
                 {t.amount} ({currency})
@@ -258,9 +257,9 @@ export function BookingForm({
                 </select>
               </label>
             </div>
-          </details>{" "}
+          </details>
           {error && (
-            <p role="alert" className="sm:col-span-2">
+            <p role="alert" className="col-span-full">
               {error}
             </p>
           )}

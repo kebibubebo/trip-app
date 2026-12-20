@@ -48,6 +48,7 @@ export async function changeChecklist(key: string, form: FormData) {
             title: change.title,
             assignee_id: change.assignee_id,
             due_date: change.due_date,
+            ...(change.memo !== undefined && { memo: change.memo || null }),
           };
     result = change.id
       ? await items.update(fields).match(scope).select("id").single()

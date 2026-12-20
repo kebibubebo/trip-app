@@ -19,12 +19,12 @@ export default async function Layout({
           <div className="shell-header mx-auto flex items-center gap-2 py-3 sm:gap-4 sm:py-4">
             <Link
               href="/"
-              className="flex items-center gap-1 text-lg font-black tracking-tight sm:gap-2 sm:text-2xl"
+              className="flex items-center gap-1 whitespace-nowrap text-lg max-[360px]:text-sm font-black tracking-tight sm:gap-2 sm:text-2xl"
             >
               <svg
                 aria-hidden
                 viewBox="0 0 40 40"
-                className="size-8 -rotate-6 sm:size-10"
+                className="size-8 max-[360px]:size-6 -rotate-6 sm:size-10"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.4"
@@ -45,12 +45,12 @@ export default async function Layout({
             </Link>
             <form
               action={changeLanguage}
-              className="ml-auto flex rounded-full border border-border bg-background p-1 text-xs font-semibold sm:text-sm"
+              className="ml-auto flex whitespace-nowrap rounded-full border border-border bg-background p-1 text-xs font-semibold sm:text-sm"
             >
               {Object.entries({ ko: "한국어", en: "EN", ja: "日本語" }).map(
                 ([id, label]) => (
                   <button
-                    className="rounded-full px-1.5 py-2 hover:bg-accent aria-pressed:bg-foreground aria-pressed:text-white sm:px-3"
+                    className="rounded-full px-1.5 max-[360px]:px-1 py-2 hover:bg-accent aria-pressed:bg-foreground aria-pressed:text-white sm:px-3"
                     key={id}
                     lang={id}
                     name="locale"
@@ -66,7 +66,7 @@ export default async function Layout({
               href="/profile"
               aria-label={t.profile}
               title={t.profile}
-              className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-accent text-accent-foreground hover:bg-muted"
+              className="grid size-10 max-[360px]:size-8 shrink-0 place-items-center rounded-full border border-border bg-accent text-accent-foreground hover:bg-muted"
             >
               <UserRound size={20} />
             </Link>

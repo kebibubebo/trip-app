@@ -1,7 +1,7 @@
-import { EmptyState } from "./ui/empty-state";
 import { Backpack, ListChecks } from "lucide-react";
 import { database } from "@/lib/supabase/server";
 import {
+  checklistOrder,
   isChecked,
   packingKeys,
   type ChecklistItem,
@@ -29,19 +29,29 @@ export async function Checklist({
 }) {
   const db = database();
   const items: ChecklistItem[] = [];
+  let hasMemo = true;
   for (let offset = 0; ; offset += 500) {
-    const { data, error } = await db
-      .from("checklist_items")
-      .select(
-        "id,kind,title,template_key,created_by,assignee_id,due_date,completed,packing_checks!packing_check_owner(member_id)",
-      )
-      .eq("trip_id", tripId)
-      .or(`kind.eq.SHARED_TODO,created_by.eq.${memberId}`)
-      .eq("packing_checks.member_id", memberId)
-      .order("created_at")
-      .order("id")
-      .range(offset, offset + 499)
-      .overrideTypes<ChecklistItem[], { merge: false }>();
+    const load = () =>
+      db
+        .from("checklist_items")
+        .select(
+          "id,kind,title,template_key,created_by,assignee_id,due_date,completed," +
+            (hasMemo ? "memo," : "") +
+            "packing_checks!packing_check_owner(member_id)",
+        )
+        .eq("trip_id", tripId)
+        .or(`kind.eq.SHARED_TODO,created_by.eq.${memberId}`)
+        .eq("packing_checks.member_id", memberId)
+        .order("created_at")
+        .order("id")
+        .range(offset, offset + 499)
+        .overrideTypes<ChecklistItem[], { merge: false }>();
+    let result = await load();
+    if (hasMemo && result.error?.code === "42703") {
+      hasMemo = false;
+      result = await load();
+    }
+    const { data, error } = result;
     if (error) return <p role="alert">{t.listError}</p>;
     items.push(...data);
     if (data.length < 500) break;
@@ -49,37 +59,32 @@ export async function Checklist({
   return (
     <section className="min-w-0">
       <h2 className="mb-5">{t.tabs[2]}</h2>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {(["SHARED_TODO", "PACKING"] as const).map((kind) => {
           const packing = kind === "PACKING";
-          const rows = items.filter((item) => item.kind === kind);
+          const rows = items
+            .filter((item) => item.kind === kind)
+            .sort(checklistOrder);
           const done = rows.filter(isChecked).length;
           const label = packing ? t.packing : t.todo;
-          const common = { access, kind, t, members };
+          const common = { access, kind, t, members, hasMemo };
           return (
             <section
               key={kind}
-              className={packing ? "panel bg-butter" : "panel"}
+              className={
+                packing
+                  ? "check-panel bg-[#eef6e8]"
+                  : "check-panel bg-[#f8f3ed]"
+              }
             >
-              <h3 className="mb-2 flex items-center gap-2 font-bold">
-                {packing ? <Backpack /> : <ListChecks />}
-                {label}
-                <span className="ml-auto rounded-full bg-white px-3 py-1 text-sm">
-                  {done} / {rows.length}
-                </span>
-              </h3>
-              <p>{packing ? t.packHint : t.teamHint}</p>
-              <progress
-                aria-label={label}
-                value={done}
-                max={rows.length || 1}
-                className="my-4 block h-2 w-full overflow-hidden rounded-full accent-accent-foreground"
-              />
-              <EmptyState
-                empty={!rows.length}
-                emoji={packing ? "🎒" : "📝"}
-                message={packing ? t.emptyPacking : t.emptyTodo}
-              >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 font-bold max-[380px]:text-sm">
+                  {packing ? <Backpack size={20} /> : <ListChecks size={20} />}
+                  {label}
+                  <span className="rounded-full bg-white px-2 py-0.5 text-xs">
+                    {done}/{rows.length}
+                  </span>
+                </h3>
                 <ChecklistRow
                   {...common}
                   template={
@@ -89,8 +94,22 @@ export async function Checklist({
                     )
                   }
                 />
-              </EmptyState>
-              <ul className="mt-4 space-y-4">
+              </div>
+              <p className="mt-1 text-xs">
+                {packing ? t.packHint : t.teamHint}
+              </p>
+              <progress
+                aria-label={label}
+                value={done}
+                max={rows.length || 1}
+                className="my-3 block h-2 w-full overflow-hidden rounded-full"
+              />
+              {!rows.length && (
+                <p className="py-5 text-center text-sm">
+                  {packing ? t.emptyPacking : t.emptyTodo}
+                </p>
+              )}
+              <ul className="space-y-2">
                 {rows.map((item) => (
                   <li key={item.id}>
                     <ChecklistRow {...common} item={item} />

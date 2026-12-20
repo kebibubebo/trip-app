@@ -105,6 +105,8 @@ export function ExpenseForm({
   }
   return (
     <FormSheet
+      wide
+      iconOnly={!!item}
       title={item ? (linked ? t.editSplit : t.edit) : t.addExpense}
       mode={item ? "edit" : "add"}
       closeLabel={t.close}

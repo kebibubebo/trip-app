@@ -63,6 +63,14 @@ it("keeps only details that belong to the selected booking type", () => {
   form.set("end_time", "");
   expect(input.safeParse(bookingFormData(form)).success).toBe(false);
 });
+it("requires a return date and time for car pickups", () => {
+  const car = { ...base, kind: "CAR" };
+  expect(input.safeParse(car).success).toBe(false);
+  expect(input.safeParse({ ...car, ends_at: "2026-12-02T11:00" }).success).toBe(
+    true,
+  );
+});
+
 it.each([
   { starts_at: "2026-12-11T00:00" },
   { ends_at: "2026-12-11T00:00" },
