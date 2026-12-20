@@ -90,6 +90,7 @@ export function PlanForm({
         />
       </label>
       <TimeField
+        t={t}
         name="time"
         label={t.time}
         initial={item?.start_time?.slice(0, 5)}
@@ -113,6 +114,45 @@ export function PlanForm({
       </button>
     </form>
   );
+  const editor = (
+    <FormSheet
+      iconOnly={!!item}
+      title={item ? t.edit : wish ? t.addWish : t.addPlan}
+      mode={item ? "edit" : "add"}
+      closeLabel={t.close}
+      pending={pending}
+    >
+      {edit}
+      {item && (
+        <>
+          <form
+            method="post"
+            onSubmit={submit}
+            className="mt-4 grid gap-2 border-t border-border pt-3"
+          >
+            <TripDate
+              name="target"
+              label={t.move}
+              min={start}
+              max={end}
+              initial={date}
+              required
+              key={date}
+            />
+            <button className="secondary" name="action" value="move">
+              {t.go}
+            </button>
+          </form>
+          <form method="post" onSubmit={submit}>
+            <button className="mt-3 text-red-700" name="action" value="delete">
+              {t.remove}
+            </button>
+          </form>
+        </>
+      )}
+      {failed === "sheet" && <p role="alert">{t.failed}</p>}
+    </FormSheet>
+  );
   return (
     <fieldset
       disabled={pending}
@@ -120,24 +160,17 @@ export function PlanForm({
     >
       {item && (
         <>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              {item.start_time && (
-                <time className="block font-bold text-accent-foreground">
-                  {item.start_time.slice(0, 5)}
-                </time>
-              )}
-              <TranslatableText
-                t={t}
-                access={access}
-                id={item.id}
-                source="plan"
-                text={item.title}
-              >
-                <strong className="text-base">{item.title}</strong>
-              </TranslatableText>
-            </div>
-            <form method="post" onSubmit={submit} className="flex shrink-0">
+          <div className="flex items-center gap-1">
+            {item.start_time && (
+              <time className="block font-bold text-accent-foreground">
+                {item.start_time.slice(0, 5)}
+              </time>
+            )}
+            <form
+              method="post"
+              onSubmit={submit}
+              className="ml-auto flex shrink-0"
+            >
               <button
                 className="p-1 disabled:opacity-20"
                 disabled={first}
@@ -157,7 +190,17 @@ export function PlanForm({
                 <ChevronDown />
               </button>
             </form>
+            {editor}
           </div>
+          <strong className="min-w-0 text-base">
+            <TranslatableText
+              t={t}
+              access={access}
+              id={item.id}
+              source="plan"
+              text={item.title}
+            />
+          </strong>
           {item.description && (
             <p>
               <TranslatableText
@@ -186,46 +229,7 @@ export function PlanForm({
           </form>
         </>
       )}
-      <FormSheet
-        title={item ? t.edit : wish ? t.addWish : t.addPlan}
-        mode={item ? "edit" : "add"}
-        closeLabel={t.close}
-        pending={pending}
-      >
-        {edit}
-        {item && (
-          <>
-            <form
-              method="post"
-              onSubmit={submit}
-              className="mt-4 grid gap-2 border-t border-border pt-3"
-            >
-              <TripDate
-                name="target"
-                label={t.move}
-                min={start}
-                max={end}
-                initial={date}
-                required
-                key={date}
-              />
-              <button className="secondary" name="action" value="move">
-                {t.go}
-              </button>
-            </form>
-            <form method="post" onSubmit={submit}>
-              <button
-                className="mt-3 text-red-700"
-                name="action"
-                value="delete"
-              >
-                {t.remove}
-              </button>
-            </form>
-          </>
-        )}
-        {failed === "sheet" && <p role="alert">{t.failed}</p>}
-      </FormSheet>
+      {!item && editor}
       {failed === "inline" && <p role="alert">{t.failed}</p>}
     </fieldset>
   );

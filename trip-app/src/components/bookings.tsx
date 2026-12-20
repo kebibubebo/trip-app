@@ -157,15 +157,18 @@ export async function Bookings({ access, t, trip, members }: Props) {
                 </span>
               )}
             </div>
-            <h3 className="text-xl font-bold">
-              <TranslatableText
-                access={access}
-                t={t}
-                id={b.id}
-                source="booking"
-                text={b.title}
-              />
-            </h3>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="min-w-0 text-xl font-bold">
+                <TranslatableText
+                  access={access}
+                  t={t}
+                  id={b.id}
+                  source="booking"
+                  text={b.title}
+                />
+              </h3>
+              <BookingForm {...common} item={b} key={JSON.stringify(b)} />
+            </div>
             <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
               {bookingFields[b.kind].map(
                 (field) =>
@@ -243,7 +246,6 @@ export async function Bookings({ access, t, trip, members }: Props) {
                 {creator.name}
               </p>
             )}
-            <BookingForm {...common} item={b} key={JSON.stringify(b)} />
           </article>
         );
       })}

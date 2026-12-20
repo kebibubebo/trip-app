@@ -67,6 +67,34 @@ export function ChecklistRow({
   const checked = item && isChecked(item);
   const assigned = members.find((m) => m.id === item?.assignee_id);
   const creator = members.find((m) => m.id === item?.created_by);
+  function renderCheck(value: string) {
+    return (
+      <button
+        name="action"
+        value="check"
+        role="checkbox"
+        aria-checked={checked}
+        className="flex min-w-0 items-start gap-2 py-1 text-left font-bold"
+      >
+        <span
+          className={
+            checked
+              ? "grid size-5 shrink-0 place-items-center rounded-md bg-stone-400 text-white"
+              : "size-5 shrink-0 rounded-md border-2 border-border"
+          }
+        >
+          {checked && <Check size={18} />}
+        </span>
+        <span
+          dir="auto"
+          aria-live="polite"
+          className={checked ? "text-muted-foreground line-through" : ""}
+        >
+          {value}
+        </span>
+      </button>
+    );
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -99,39 +127,13 @@ export function ChecklistRow({
     <fieldset disabled={pending} className={item ? "check-row" : "check-add"}>
       {item && (
         <>
-          <form
-            method="post"
-            onSubmit={submit}
-            className="flex min-w-0 flex-wrap items-center"
-          >
+          <form method="post" onSubmit={submit} className="min-w-0 self-start">
             <input
               type="hidden"
               name="checked"
               value={checked ? "no" : "yes"}
             />
-            <button
-              name="action"
-              value="check"
-              role="checkbox"
-              aria-checked={checked}
-              className="flex min-w-0 items-center gap-2 py-1 text-left font-bold"
-            >
-              <span
-                className={
-                  checked
-                    ? "grid size-5 shrink-0 place-items-center rounded-md bg-stone-400 text-white"
-                    : "size-5 shrink-0 rounded-md border-2 border-border"
-                }
-              >
-                {checked && <Check size={18} />}
-              </span>
-              <span
-                className={checked ? "text-muted-foreground line-through" : ""}
-              >
-                {title}
-              </span>
-            </button>
-            {item.title && (
+            {item.title ? (
               <TranslatableText
                 access={access}
                 t={t}
@@ -139,12 +141,14 @@ export function ChecklistRow({
                 text={title}
                 source="task"
               >
-                <span />
+                {renderCheck}
               </TranslatableText>
+            ) : (
+              renderCheck(title)
             )}
           </form>
           <form
-            className="col-start-3 row-start-1"
+            className="col-start-3 row-start-1 self-start"
             method="post"
             onSubmit={submit}
           >

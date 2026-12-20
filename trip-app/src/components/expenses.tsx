@@ -136,8 +136,8 @@ export async function Expenses({
                     iconOnly
                   >
                     <div className="space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-lg font-bold">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <h3 className="min-w-0 text-lg font-bold">
                           <TranslatableText
                             t={t}
                             access={access}
@@ -146,7 +146,9 @@ export async function Expenses({
                             text={item.title}
                           />
                         </h3>
-                        <strong>{money(BigInt(item.amount_minor))}</strong>
+                        <strong className="shrink-0 tabular-nums sm:max-w-[45%]">
+                          {money(BigInt(item.amount_minor))}
+                        </strong>
                       </div>
                       {item.memo && (
                         <p>

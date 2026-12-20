@@ -96,6 +96,7 @@ export function BookingForm({
   return (
     <FormSheet
       wide
+      iconOnly={!!item}
       title={item ? t.edit : t.addBooking}
       mode={item ? "edit" : "add"}
       closeLabel={t.close}
@@ -152,6 +153,7 @@ export function BookingForm({
                     initial={value?.slice(0, 10)}
                   />
                   <TimeField
+                    t={t}
                     name={part + "_time"}
                     label={t.timeLabel}
                     required={required}

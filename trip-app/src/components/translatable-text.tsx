@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Languages } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Languages, LoaderCircle } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n";
 
 type Props = {
@@ -19,7 +19,7 @@ type Props = {
     | "memo";
   text: string;
   t: Dictionary;
-  children?: React.ReactNode;
+  children?: (value: string) => React.ReactNode;
 };
 
 export function TranslatableText(props: Props) {
@@ -41,6 +41,12 @@ function Translation({ access, id, source, text, t, children }: Props) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
+
   async function toggle() {
     if (translation) return setOpen(!open);
     setLoading(true);
@@ -57,7 +63,8 @@ function Translation({ access, id, source, text, t, children }: Props) {
       if (
         result.original !== text.trim() ||
         result.locale !== document.documentElement.lang ||
-        !result.translation
+        typeof result.translation !== "string" ||
+        !result.translation.trim()
       )
         throw new Error();
       setTranslation(result.translation);
@@ -68,36 +75,46 @@ function Translation({ access, id, source, text, t, children }: Props) {
       setLoading(false);
     }
   }
+  const value = open ? translation : text;
+  const label = loading ? t.translating : open ? t.showOriginal : t.translate;
   return (
-    <span className="block min-w-0">
-      {children ?? <span className="whitespace-pre-wrap">{text}</span>}
+    <span className="flex min-w-0 items-start gap-1 [overflow-wrap:anywhere]">
+      {children ? (
+        children(value)
+      ) : (
+        <span
+          className="min-w-0 whitespace-pre-wrap"
+          dir="auto"
+          aria-live="polite"
+        >
+          {value}
+        </span>
+      )}
       <button
         type="button"
         onClick={toggle}
-        aria-expanded={open}
+        aria-label={label}
+        aria-pressed={open}
+        aria-busy={loading}
         disabled={loading}
-        title={t.translationHint}
-        className="ml-1 inline-flex items-center gap-1 rounded-lg px-2 py-1 align-middle text-xs font-medium text-accent-foreground hover:bg-accent disabled:opacity-60"
+        title={open || loading ? label : t.translationHint}
+        className="inline-grid size-7 shrink-0 place-items-center rounded-full text-stone-500 hover:bg-accent aria-pressed:bg-accent aria-pressed:text-[#c44526]"
       >
-        <Languages size={14} />
-        <span
-          className={
-            source === "task" || source === "taskMemo" ? "sr-only" : undefined
-          }
-        >
-          {loading ? t.translating : open ? t.hideTranslation : t.translate}
-        </span>
+        {loading ? (
+          <LoaderCircle
+            size={15}
+            className="motion-safe:animate-spin"
+            aria-hidden
+          />
+        ) : (
+          <Languages size={15} aria-hidden />
+        )}
       </button>
-      {open && (
-        <span
-          className="mt-1 block whitespace-pre-wrap rounded-lg bg-accent p-3 text-sm font-normal text-foreground"
-          role="status"
-        >
-          {translation}
-        </span>
-      )}
       {error && (
-        <span role="alert" className="block text-sm font-normal">
+        <span
+          role="alert"
+          className="pointer-events-none fixed inset-x-0 top-4 z-50 mx-auto w-fit max-w-[90vw] rounded-xl bg-white px-4 py-3 text-center text-sm font-medium shadow-lg"
+        >
           {error}
         </span>
       )}
