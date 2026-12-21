@@ -87,7 +87,7 @@ export async function Itinerary({
     );
   return (
     <section className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 md:mb-4 md:gap-3">
         <h2>{t.tabs[0]}</h2>
         <Form action="" className="flex min-w-0 items-end gap-2">
           <TripDate
@@ -100,10 +100,12 @@ export async function Itinerary({
             navigate
             required
           />
-          <button className="primary shrink-0 whitespace-nowrap">{t.go}</button>
+          <button className="primary shrink-0 whitespace-nowrap max-md:px-3">
+            {t.go}
+          </button>
         </Form>
       </div>
-      <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
+      <div className="mb-3 flex gap-2 overflow-x-auto pb-1 md:mb-5">
         {days.map((i) => {
           const value = dateAt(start, i);
           return (

@@ -12,7 +12,7 @@ import {
   type Booking,
 } from "@/lib/domain/bookings";
 import type { Dictionary } from "@/lib/i18n";
-import { TripDate } from "./trip-date";
+import { TripDate, useDateRange } from "./trip-date";
 import { TimeField } from "./time-field";
 import { Input } from "./ui/input";
 
@@ -65,6 +65,7 @@ export function BookingForm({
   item?: Booking;
 }) {
   const [revision, setRevision] = useState(0);
+  const dates = useDateRange(item?.starts_at.slice(0, 10), item?.ends_at?.slice(0, 10));
   const [kind, setKind] = useState<BookingKind>(item?.kind ?? "FLIGHT");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -84,6 +85,8 @@ export function BookingForm({
       if (failure) return setError(t[failure]);
       if (!item) {
         setRevision((n) => n + 1);
+        dates.changeStart("");
+        dates.setEnd("");
         setKind("FLIGHT");
       }
       form.closest("dialog")?.close();
@@ -147,10 +150,12 @@ export function BookingForm({
                   <TripDate
                     name={part + "_date"}
                     label={t.dateLabel}
-                    min={start}
+                    min={first || dates.start <= start ? start : dates.start}
                     max={end}
                     required={required}
-                    initial={value?.slice(0, 10)}
+                    value={first ? dates.start : dates.end}
+                    onDateChange={first ? dates.changeStart : dates.setEnd}
+                    clearLabel={t.remove}
                   />
                   <TimeField
                     t={t}

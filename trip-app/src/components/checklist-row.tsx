@@ -1,5 +1,5 @@
 "use client";
-import { DateInput } from "./trip-date";
+import { TripDate } from "./trip-date";
 import { FormSheet } from "./ui/form-sheet";
 import { TranslatableText } from "./translatable-text";
 
@@ -15,15 +15,13 @@ function DueDate({ initial, t }: { initial: string; t: Dictionary }) {
   const [none, setNone] = useState(!initial);
   return (
     <div>
-      <label>
-        {t.due}
-        <DateInput
-          name="due_date"
-          defaultValue={initial}
-          required={!none}
-          disabled={none}
-        />
-      </label>
+      <TripDate
+        label={t.due}
+        name="due_date"
+        initial={initial}
+        required={!none}
+        disabled={none}
+      />
       <label className="mt-2 flex items-center gap-2 text-sm">
         <input
           type="checkbox"

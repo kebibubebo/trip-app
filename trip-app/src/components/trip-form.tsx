@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { createTrip } from "@/app/actions";
 import type { Dictionary } from "@/lib/i18n";
 import { AvatarFields } from "./onboarding";
-import { DateInput } from "./trip-date";
+import { TripDate, useDateRange } from "./trip-date";
 import { FormSheet } from "./ui/form-sheet";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -19,8 +19,7 @@ export function TripForm({
   currencies: { id: string; name?: string }[];
   ready: boolean;
 }) {
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const { start, end, changeStart, setEnd } = useDateRange();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -51,29 +50,21 @@ export function TripForm({
           />
         </label>
         <div className="grid gap-3 min-[350px]:grid-cols-2 sm:col-span-2">
-          <label>
-            {t.from}
-            <DateInput
-              name="start_date"
-              required
-              value={start}
-              onChange={(e) => {
-                const value = e.target.value;
-                setStart(value);
-                if (end && end < value) setEnd("");
-              }}
-            />
-          </label>
-          <label>
-            {t.to}
-            <DateInput
-              name="end_date"
-              min={start}
-              required
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-            />
-          </label>
+          <TripDate
+            label={t.from}
+            name="start_date"
+            required
+            value={start}
+            onDateChange={changeStart}
+          />
+          <TripDate
+            label={t.to}
+            name="end_date"
+            min={start || undefined}
+            required
+            value={end}
+            onDateChange={setEnd}
+          />
         </div>
         <label>
           {t.currency}

@@ -345,6 +345,15 @@
     .trip-shell .shell-tabs a {
       @apply flex-col gap-1 px-1 py-2 text-xs;
     }
+    .panel .empty-state {
+      @apply gap-3 py-1;
+    }
+    .panel .empty-state > div {
+      @apply flex items-center gap-2;
+    }
+    .panel .empty-state > div > span {
+      @apply size-10 shrink-0 text-xl;
+    }
     .postcard {
       margin: 0;
       padding: 0.875rem 39% 0.875rem 1rem;
